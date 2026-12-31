@@ -561,16 +561,16 @@ function papar() {
   paparSekat();
   paparHasil();
 }
-/* Senarai sebab: [nama, warna label]. Tambah atau ubah di sini sahaja. */
+/* Senarai sebab: [nama, warna latar, warna teks]. Digunakan di skrin dan PDF. Tambah atau ubah di sini sahaja. */
 const SEBAB_WARNA = [
-  ['MESYUARAT/TAKLIMAT', 'sbBiru'],
-  ['BENGKEL/KURSUS', 'sbBiru'],
-  ['AKTIVITI SEKOLAH', 'sbBiru'],
-  ['TUGAS RASMI (LUAR)', 'sbBiru'],
-  ['CUTI SAKIT (MC)', 'sbKuning'],
-  ['CRK', 'sbHijau'],
-  ['TEMUJANJI HOSPITAL/TIMESLIP', 'sbKuning'],
-  ['LAIN-LAIN', 'sbKelabu'],
+  ['MESYUARAT/TAKLIMAT', '#dfe2fb', '#1f2390'], // biru
+  ['BENGKEL/KURSUS', '#c4ecec', '#0b4a50'], // biru kehijauan
+  ['AKTIVITI SEKOLAH', '#ffdcb8', '#743300'], // jingga
+  ['TUGAS RASMI (LUAR)', '#fbd3e8', '#7d1553'], // merah jambu
+  ['CUTI SAKIT (MC)', '#fff0a0', '#5c4a00'], // kuning
+  ['CRK', '#d3f0da', '#0d5a28'], // hijau
+  ['TEMUJANJI HOSPITAL/TIMESLIP', '#fbcdc6', '#861b10'], // merah
+  ['LAIN-LAIN', '#e0e2ea', '#434860'], // kelabu
 ];
 const SEBAB = SEBAB_WARNA.map((x) => x[0]);
 /* Nama lama dalam rekod terdahulu dipaparkan dengan nama baharu */
@@ -680,7 +680,7 @@ function paparHasil() {
             `<section class="masa"><h3>${k}<small>${esc([...new Set(L.map(([t]) => t.period))].join(', '))}</small></h3><div>${L.map(
               ([t, i]) => {
                 const pl = Enjin.pilihan(T, t, H, P.pecah && !P.anjal);
-                return `<div class="tugas ${t.status}"><div class="kelas"><b>${esc(t.kelas)}</b><span>${t.anjal ? 'Kelas gabungan' : esc(t.subj)}</span></div><div class="asal">${t.anjal ? '<span class="sb sbAnjal">JADUAL ANJAL</span>' : `<span>${esc(nama(t.kod))}</span><span class="sb ${warnaSebab(sebabGuru(P.absen, t.kod))}">${esc(sebabGuru(P.absen, t.kod))}</span>`}</div><div class="relief"><select data-i="${i}" aria-label="Guru relief ${k} ${esc(t.kelas)}">${t.status === 'BELUM' ? `<option value="" selected>Belum diagihkan${pl.length ? '' : ' (tiada guru kosong)'}</option>` : ''}<option value="X" ${t.status === 'TIDAK' ? 'selected' : ''}>${esc(t.status === 'TIDAK' ? t.nota : 'Tidak perlu relief')}</option>${pl.map((p) => `<option value="${esc(p.kod)}" ${p.kod === t.relief ? 'selected' : ''}>${esc(nama(p.kod))} (${p.beban})${lebihHad(p.kod, t) ? ', melebihi had' : ''}</option>`).join('')}</select>${t.manual ? '<small>Dipilih secara manual</small>' : ''}</div></div>`;
+                return `<div class="tugas ${t.status}"><div class="kelas"><b>${esc(t.kelas)}</b><span>${t.anjal ? 'Kelas gabungan' : esc(t.subj)}</span></div><div class="asal">${t.anjal ? '<span class="sb sbAnjal">JADUAL ANJAL</span>' : `<span>${esc(nama(t.kod))}</span>${labelSebab(sebabGuru(P.absen, t.kod))}`}</div><div class="relief"><select data-i="${i}" aria-label="Guru relief ${k} ${esc(t.kelas)}">${t.status === 'BELUM' ? `<option value="" selected>Belum diagihkan${pl.length ? '' : ' (tiada guru kosong)'}</option>` : ''}<option value="X" ${t.status === 'TIDAK' ? 'selected' : ''}>${esc(t.status === 'TIDAK' ? t.nota : 'Tidak perlu relief')}</option>${pl.map((p) => `<option value="${esc(p.kod)}" ${p.kod === t.relief ? 'selected' : ''}>${esc(nama(p.kod))} (${p.beban})${lebihHad(p.kod, t) ? ', melebihi had' : ''}</option>`).join('')}</select>${t.manual ? '<small>Dipilih secara manual</small>' : ''}</div></div>`;
               },
             ).join('')}</div></section>`,
         )
@@ -763,7 +763,7 @@ function buatPDF(t, R) {
   const tx = d
     .setFont('helvetica', 'normal')
     .setFontSize(9)
-    .splitTextToSize('Guru tidak hadir: ' + R.absen.map((a) => nama(a.kod) + (sb ? ` (${namaSebab(a.sebab)})` : '')).join(', '), w - 28);
+    .splitTextToSize('Guru tidak hadir: ' + R.absen.map((a) => nama(a.kod)).join(', '), w - 28);
   d.text(tx, 14, 36);
   let y0 = 36 + tx.length * 4;
   if (R.anjal) y0 = pdfAnjal(d, t, R, y0);
@@ -805,6 +805,8 @@ function buatPDF(t, R) {
       ]),
     ),
     didParseCell: (c) => {
+      if (sb && c.section === 'body' && c.column.index === 6)
+        [c.cell.styles.fillColor, c.cell.styles.textColor] = warnaSebab(sebabGuru(R.absen, L[c.row.index].kod));
       if (c.section === 'body' && c.column.index === ir) {
         const x = L[c.row.index];
         if (x.status === 'BELUM') c.cell.styles.textColor = [170, 20, 20];
@@ -833,7 +835,11 @@ function buatPDF(t, R) {
   }
   return d;
 }
-const warnaSebab = (s) => (SEBAB_WARNA.find((x) => x[0] === s) || [])[1] || 'sbKelabu';
+const warnaSebab = (s) => (SEBAB_WARNA.find((x) => x[0] === s) || SEBAB_WARNA[SEBAB_WARNA.length - 1]).slice(1);
+const labelSebab = (s) => {
+  const [latar, teks] = warnaSebab(s);
+  return `<span class="sb" style="background:${latar};color:${teks}">${esc(s)}</span>`;
+};
 const sebabGuru = (L, k) => namaSebab((L.find((a) => a.kod === k) || {}).sebab);
 const failPDF = (t) => `JADUAL_RELIEF_${t}.pdf`;
 function teks() {

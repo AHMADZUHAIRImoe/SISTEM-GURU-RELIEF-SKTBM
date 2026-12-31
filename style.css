@@ -831,23 +831,6 @@ td .sbAnjal {
   display: inline-block;
 }
 
-/* Label sebab */
-.sbKuning {
-  background: var(--kuning-muda);
-  color: #5c4a00;
-}
-.sbBiru {
-  background: #dfe2fb;
-  color: #1f2390;
-}
-.sbHijau {
-  background: var(--hijau-muda);
-  color: var(--hijau-gelap);
-}
-.sbKelabu {
-  background: #e4e6f0;
-  color: #474c70;
-}
 
 /* Rekod, laporan, tetapan, panduan */
 .dua {
