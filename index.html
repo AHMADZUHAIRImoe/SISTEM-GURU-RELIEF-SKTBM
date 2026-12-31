@@ -282,6 +282,7 @@
             <div>
               <h3>Guru</h3>
               <p class="nota">Buang tanda pada guru yang dikecualikan daripada relief.</p>
+              <p class="nota">Guru tanpa jadual, contohnya guru pemulihan: jika tidak ditanda, beliau tidak diagihkan secara automatik tetapi boleh dipilih apabila diperlukan.</p>
             </div>
             <div class="kertas">
               <table>
@@ -294,6 +295,11 @@
                 </thead>
                 <tbody id="guruSenarai"></tbody>
               </table>
+              <h4>Tambah guru tanpa jadual</h4>
+              <div class="borang">
+                <label>Nama penuh<input id="gNama" maxlength="80" autocomplete="off" /></label><label>Kod<input id="gKod" maxlength="6" autocomplete="off" /></label>
+              </div>
+              <button id="gTambah" type="button">Tambah guru</button>
             </div>
           </div>
         </section>

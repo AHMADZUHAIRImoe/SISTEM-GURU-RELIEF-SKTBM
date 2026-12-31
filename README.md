@@ -64,6 +64,8 @@ Cara sandaran: "Guna kod akses" di halaman log masuk, dengan pautan `/exec` dan 
 
 **v1.1 (31 Disember 2026).** Tambah Mod Jadual Anjal, dimatikan pada asalnya (Tetapan > Benarkan Mod Jadual Anjal). Urutan: relief dalam had 4 jam sehari dan 2 jam tanpa henti; beku Tahun 1 hingga 5 berperingkat; beku Tahun 6; Tahun 1 menutup 2 kelas sebagai langkah terakhir. Kebenaran GB atau PK dicatat.
 
+**v1.1.3 (1 Januari 2027).** Guru tanpa jadual (contohnya pemulihan) boleh ditambah di Tetapan > Guru. Tidak ditanda: tidak diagihkan automatik, tetapi boleh dipilih secara manual. Kekal apabila jadual Excel baharu dimuat naik.
+
 **v1.1.2 (1 Januari 2027).** Warna berbeza bagi setiap sebab, di skrin dan PDF. Sebab dalam PDF hanya pada lajur Sebab.
 
 **v1.1.1 (1 Januari 2027).** Disimpan pada cawangan `versi-1.1.1`. Kerja yang belum disimpan kekal selepas halaman dimuat semula. Tiada lagi dialog pelayar semasa segerak. Jana relief tidak menunggu pelayan jika data baru disegerakkan. Ralat dipaparkan dengan lokasinya.

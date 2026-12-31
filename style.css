@@ -1209,3 +1209,15 @@ dialog::backdrop {
 #versi {
   margin-top: 18px;
 }
+
+/* Guru tanpa jadual */
+#guruSenarai small {
+  display: block;
+  color: var(--kelabu);
+}
+#guruSenarai tr[hidden] {
+  display: none;
+}
+#gTambah {
+  margin-top: 12px;
+}

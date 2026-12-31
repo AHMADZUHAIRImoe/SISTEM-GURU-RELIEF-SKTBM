@@ -66,7 +66,9 @@ const Enjin = (() => {
       }
     });
     const adaJadual = new Set(data.sesi.map((s) => s.kod));
-    const layak = data.guru.filter((g) => g.aktif && g.terima && adaJadual.has(g.kod) && !ab.has(g.kod)).map((g) => g.kod);
+    // khas: guru tanpa jadual (contohnya pemulihan). Tidak ditanda = tidak diagihkan automatik, tetapi boleh dipilih secara manual
+    const layak = data.guru.filter((g) => g.aktif && g.terima && (adaJadual.has(g.kod) || g.khas) && !ab.has(g.kod)).map((g) => g.kod);
+    const simpanan = new Set(data.guru.filter((g) => g.aktif && g.khas && !g.terima && !ab.has(g.kod)).map((g) => g.kod));
     const kosong = (k, t) => !hariIni.some((s) => s.kod === k && tindih(s, t)) && !sekat.some((s) => s.kod === k && tindih(s, t)); // sekat: guru hadir tetapi tidak boleh diganggu
     const bebas = (k, t) => !T.some((o) => o !== t && o.relief === k && (tindih(o, t) || (pecah && berturut(o, t))));
     T.forEach((t) => {
@@ -81,7 +83,7 @@ const Enjin = (() => {
           t.status = 'TIDAK';
           t.nota = 'Tidak perlu relief';
           t.manual = true;
-        } else if ((t.status !== 'TIDAK' || m) && t.calon.includes(x.kod) && bebas(x.kod, t)) {
+        } else if ((t.status !== 'TIDAK' || m) && (t.calon.includes(x.kod) || (m && simpanan.has(x.kod) && kosong(x.kod, t))) && bebas(x.kod, t)) {
           t.relief = x.kod;
           t.status = 'ADA';
           t.nota = '';
@@ -679,14 +681,31 @@ function paparHasil() {
           ([k, L]) =>
             `<section class="masa"><h3>${k}<small>${esc([...new Set(L.map(([t]) => t.period))].join(', '))}</small></h3><div>${L.map(
               ([t, i]) => {
-                const pl = Enjin.pilihan(T, t, H, P.pecah && !P.anjal);
-                return `<div class="tugas ${t.status}"><div class="kelas"><b>${esc(t.kelas)}</b><span>${t.anjal ? 'Kelas gabungan' : esc(t.subj)}</span></div><div class="asal">${t.anjal ? '<span class="sb sbAnjal">JADUAL ANJAL</span>' : `<span>${esc(nama(t.kod))}</span>${labelSebab(sebabGuru(P.absen, t.kod))}`}</div><div class="relief"><select data-i="${i}" aria-label="Guru relief ${k} ${esc(t.kelas)}">${t.status === 'BELUM' ? `<option value="" selected>Belum diagihkan${pl.length ? '' : ' (tiada guru kosong)'}</option>` : ''}<option value="X" ${t.status === 'TIDAK' ? 'selected' : ''}>${esc(t.status === 'TIDAK' ? t.nota : 'Tidak perlu relief')}</option>${pl.map((p) => `<option value="${esc(p.kod)}" ${p.kod === t.relief ? 'selected' : ''}>${esc(nama(p.kod))} (${p.beban})${lebihHad(p.kod, t) ? ', melebihi had' : ''}</option>`).join('')}</select>${t.manual ? '<small>Dipilih secara manual</small>' : ''}</div></div>`;
+                const pl = Enjin.pilihan(T, t, H, P.pecah && !P.anjal),
+                  sp = guruSimpanan(t);
+                return `<div class="tugas ${t.status}"><div class="kelas"><b>${esc(t.kelas)}</b><span>${t.anjal ? 'Kelas gabungan' : esc(t.subj)}</span></div><div class="asal">${t.anjal ? '<span class="sb sbAnjal">JADUAL ANJAL</span>' : `<span>${esc(nama(t.kod))}</span>${labelSebab(sebabGuru(P.absen, t.kod))}`}</div><div class="relief"><select data-i="${i}" aria-label="Guru relief ${k} ${esc(t.kelas)}">${t.status === 'BELUM' ? `<option value="" selected>Belum diagihkan${pl.length ? '' : sp.length ? ' (guru tanpa jadual boleh dipilih)' : ' (tiada guru kosong)'}</option>` : ''}<option value="X" ${t.status === 'TIDAK' ? 'selected' : ''}>${esc(t.status === 'TIDAK' ? t.nota : 'Tidak perlu relief')}</option>${pl.map((p) => `<option value="${esc(p.kod)}" ${p.kod === t.relief ? 'selected' : ''}>${esc(nama(p.kod))} (${p.beban})${lebihHad(p.kod, t) ? ', melebihi had' : ''}</option>`).join('')}${sp.length ? `<optgroup label="Jika diperlukan (semak jadual beliau)">${sp.map((k) => `<option value="${esc(k)}" ${k === t.relief ? 'selected' : ''}>${esc(nama(k))} (${bebanGuru(k, H)})</option>`).join('')}</optgroup>` : ''}</select>${t.manual ? '<small>Dipilih secara manual</small>' : ''}</div></div>`;
               },
             ).join('')}</div></section>`,
         )
         .join('')
     : '<p class="nota">Guru yang dipilih tiada kelas pada waktu tersebut.</p>';
 }
+/* guru tanpa jadual yang tidak ditanda: ditawarkan untuk pilihan manual sahaja */
+function guruSimpanan(t) {
+  const tiada = new Set(P.absen.map((a) => a.kod)),
+    tindih = (a) => a.mula < t.tamat && a.tamat > t.mula,
+    sekat = sekatAktif(P.tarikh);
+  return S.data.guru
+    .filter((g) => g.khas && g.aktif && !g.terima && !tiada.has(g.kod))
+    .map((g) => g.kod)
+    .filter(
+      (k) =>
+        !sekat.some((s) => s.kod === k && tindih(s)) &&
+        !P.T.some((o) => o !== t && o.relief === k && (tindih(o) || (P.pecah && !P.anjal && Enjin.berturut(o, t)))),
+    );
+}
+const bebanGuru = (k, H) =>
+  Math.round(((H[k] || 0) + P.T.filter((t) => t.relief === k).reduce((n, t) => n + Enjin.waktu(t), 0)) * 100) / 100;
 function rekodkan() {
   S.rekod[P.tarikh] = {
     pecah: P.pecah,
@@ -928,7 +947,7 @@ function paparTetapan() {
   $('#guruSenarai').innerHTML = S.data.guru
     .map(
       (g, i) =>
-        `<tr><td data-l="Kod">${esc(g.kod)}</td><td data-l="Nama"><input data-nama="${i}" value="${esc(g.nama)}" aria-label="Nama ${esc(g.kod)}"></td><td data-l="Terima relief"><input type="checkbox" data-terima="${i}" ${g.terima ? 'checked' : ''} aria-label="Terima relief ${esc(g.nama)}"></td></tr>`,
+        `<tr${g.khas && !g.aktif ? ' hidden' : ''}><td data-l="Kod">${esc(g.kod)}${g.khas ? `<small>Tanpa jadual</small><button type="button" class="teks" data-buangguru="${i}" aria-label="Buang ${esc(g.nama)}">Buang</button>` : ''}</td><td data-l="Nama"><input data-nama="${i}" value="${esc(g.nama)}" aria-label="Nama ${esc(g.kod)}"></td><td data-l="Terima relief"><input type="checkbox" data-terima="${i}" ${g.terima ? 'checked' : ''} aria-label="Terima relief ${esc(g.nama)}"></td></tr>`,
     )
     .join('');
 }
@@ -1253,6 +1272,32 @@ $('#guruSenarai').onchange = (e) => {
   if (P.T) ubah();
   tanda('JADUAL');
 };
+$('#gTambah').onclick = () => {
+  const n = $('#gNama').value.trim().toUpperCase().replace(/\s+/g, ' '),
+    k = $('#gKod').value.trim().toUpperCase(),
+    ada = S.data.guru.find((g) => g.kod === k);
+  if (!n || !/^[A-Z0-9]{2,6}$/.test(k)) return toast('Isi nama dan kod 2 hingga 6 huruf atau nombor.', 1);
+  if (ada && !(ada.khas && !ada.aktif)) return toast(`Kod ${k} sudah digunakan oleh ${ada.nama}.`, 1);
+  if (ada) Object.assign(ada, { nama: n, terima: false, aktif: true });
+  else S.data.guru.push({ kod: k, nama: n, terima: false, aktif: true, khas: true });
+  $('#gNama').value = $('#gKod').value = '';
+  if (P.T) ubah();
+  tanda('JADUAL');
+  papar();
+  paparTetapan();
+  toast(n + ' ditambah.');
+};
+$('#guruSenarai').onclick = (e) => {
+  const i = e.target.dataset.buangguru;
+  if (i === undefined) return;
+  const g = S.data.guru[+i];
+  if (!confirm(`Buang ${g.nama} daripada senarai? Rekod relief terdahulu dikekalkan.`)) return;
+  g.aktif = false;
+  if (P.T) ubah();
+  tanda('JADUAL');
+  papar();
+  paparTetapan();
+};
 $('#sandar').onclick = () => {
   S.sandaran = hariIni();
   simpan();
@@ -1319,7 +1364,8 @@ $('#import').onchange = async (e) => {
       sumber: f.name,
       guru: [
         ...d.guru,
-        ...S.data.guru.filter((g) => !baruK.has(g.kod) && pernah.has(g.kod)).map((g) => ({ ...g, aktif: false })),
+        // guru tanpa jadual dikekalkan kerana mereka memang tiada dalam fail Excel
+        ...S.data.guru.filter((g) => !baruK.has(g.kod) && (g.khas || pernah.has(g.kod))).map((g) => (g.khas ? g : { ...g, aktif: false })),
       ],
       sesi: d.sesi,
     };

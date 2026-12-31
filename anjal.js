@@ -67,7 +67,8 @@ const Anjal = (() => {
       fasa = [...lama.fasa.filter((f) => f.dari < dari), { dari, beku }],
       { ab, semua } = hariItu(o),
       ada = new Set(o.data.sesi.map((s) => s.kod)),
-      layak = o.data.guru.filter((g) => g.aktif && g.terima && ada.has(g.kod) && !ab.has(g.kod)).map((g) => g.kod),
+      layak = o.data.guru.filter((g) => g.aktif && g.terima && (ada.has(g.kod) || g.khas) && !ab.has(g.kod)).map((g) => g.kod),
+      simpanan = o.data.guru.filter((g) => g.aktif && g.khas && !g.terima && !ab.has(g.kod)).map((g) => g.kod),
       sekat = o.sekat || [],
       sj = o.sejarah || {},
       pecahan = {};
@@ -109,7 +110,7 @@ const Anjal = (() => {
     for (const f of lama.fasa) for (const y of f.beku) if (lama.pecahan[y]) pecahan[y] ||= lama.pecahan[y];
 
     const R = biasa(o, fasa),
-      kerja = new Map(layak.map((k) => [k, R.filter((s) => s.kod === k)])),
+      kerja = new Map([...layak, ...simpanan].map((k) => [k, R.filter((s) => s.kod === k)])),
       biasaAjar = new Map(layak.map((k) => [k, new Set(o.data.sesi.filter((s) => s.kod === k).map((s) => tahun(s.kelas)))]));
     T.forEach((t) => t.relief && kerja.has(t.relief) && kerja.get(t.relief).push(t));
     const kosong = (k, t) => !R.some((s) => s.kod === k && tindih(s, t)) && !sekat.some((s) => s.kod === k && tindih(s, t));
@@ -160,7 +161,7 @@ const Anjal = (() => {
       const x = (o.tetap || {})[t.id];
       if (!x || !x.manual || t.kunci) continue;
       if (x.kod === 'X') ((t.status = 'TIDAK'), (t.nota = 'Tidak perlu relief'), (t.manual = true));
-      else if (t.calon.includes(x.kod) && !kerja.get(x.kod).some((s) => tindih(s, t))) (letak(x.kod, [t]), (t.manual = true));
+      else if ((t.calon.includes(x.kod) || (simpanan.includes(x.kod) && kosong(x.kod, t))) && !kerja.get(x.kod).some((s) => tindih(s, t))) (letak(x.kod, [t]), (t.manual = true));
     }
     let U = kumpul.flatMap((u) => (u.some((t) => t.manual) ? u.filter((t) => !t.manual).map((t) => [t]) : [u]));
     const tugas = [];
