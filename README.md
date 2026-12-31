@@ -8,6 +8,7 @@ Sistem agihan guru relief SK Taman Bukit Maluri. Laman statik (HTML, CSS, JavaSc
 |---|---|
 | `index.html` | Struktur halaman dan panduan pengguna |
 | `style.css` | Warna (senarai di bahagian atas fail), susun atur dan paparan telefon |
+| `kawal.js` | Nombor versi, dan paparan ralat dengan lokasinya jika sistem gagal |
 | `anjal.js` | Enjin jadual anjal: had kebajikan, beku tahun dan giliran guru |
 | `script.js` | Enjin agihan, aplikasi, segerak data, log masuk, slip dan laporan |
 | `functions/api.js` | Log masuk ID dan kata laluan, dan laluan ke Google Sheet (Cloudflare Pages Functions) |
@@ -62,6 +63,8 @@ Cara sandaran: "Guna kod akses" di halaman log masuk, dengan pautan `/exec` dan 
 ## Versi
 
 **v1.1 (31 Disember 2026).** Tambah Mod Jadual Anjal, dimatikan pada asalnya (Tetapan > Benarkan Mod Jadual Anjal). Urutan: relief dalam had 4 jam sehari dan 2 jam tanpa henti; beku Tahun 1 hingga 5 berperingkat; beku Tahun 6; Tahun 1 menutup 2 kelas sebagai langkah terakhir. Kebenaran GB atau PK dicatat.
+
+**v1.1.1 (1 Januari 2027).** Kerja yang belum disimpan kekal selepas halaman dimuat semula. Tiada lagi dialog pelayar semasa segerak. Jana relief tidak menunggu pelayan jika data baru disegerakkan. Ralat dipaparkan dengan lokasinya.
 
 **v1.0 (31 Disember 2026).** Versi stabil pertama: agihan relief automatik, data pusat Google Sheet, log masuk ID dan kata laluan, PDF, slip guru, laporan bulanan, 8 sebab tidak hadir dan tema jalur biru.
 

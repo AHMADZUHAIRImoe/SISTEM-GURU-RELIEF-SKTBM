@@ -371,7 +371,40 @@ function muatTarikh(t) {
     L.forEach((c) => P.absen.push({ kod: c.kod, sebab: c.sebab, sesi: null }));
     ubah();
   }
+  P.asal = tandaKerja();
   papar();
+}
+/* ===== KERJA BELUM DISIMPAN: kekal dalam peranti ini jika halaman dimuat semula ===== */
+const DRAF = 'relief_sktbm_draf';
+const tandaKerja = () => JSON.stringify([P.absen, P.T && P.T.map((t) => [t.id, t.relief, t.status]), P.anjal?.lulus]);
+const capRekod = (t) => S.rekod[t]?.pada || '';
+function buangDraf() {
+  try {
+    localStorage.removeItem(DRAF);
+  } catch (e) {}
+}
+function simpanDraf() {
+  if (!S.awan.kunci || P.disimpan || P.asal === undefined || tandaKerja() === P.asal) return buangDraf();
+  try {
+    localStorage.setItem(DRAF, JSON.stringify({ versi: VERSI, rekod: capRekod(P.tarikh), P }));
+  } catch (e) {}
+}
+function pulihDraf() {
+  let d;
+  try {
+    d = JSON.parse(localStorage.getItem(DRAF));
+  } catch (e) {}
+  if (!d) return false;
+  const kod = new Set(S.data.guru.map((g) => g.kod));
+  // abaikan draf lama, versi lain, atau jika rekod tarikh itu sudah berubah
+  if (!S.awan.kunci || d.versi !== VERSI || d.P.tarikh < hariIni() || d.rekod !== capRekod(d.P.tarikh) || !d.P.absen.every((a) => kod.has(a.kod))) {
+    buangDraf();
+    return false;
+  }
+  muatTarikh(d.P.tarikh);
+  P = { ...d.P, asal: P.asal };
+  papar();
+  return true;
 }
 /* ===== MOD JADUAL ANJAL: hanya jika dibenarkan di Tetapan, dan untuk tarikh yang diluluskan sahaja ===== */
 function opsyenAnjal(dari = 0) {
@@ -595,6 +628,7 @@ function ubah() {
   P.disimpan = false;
 }
 function paparHasil() {
+  simpanDraf();
   const T = P.T;
   $('#hasil').hidden = !T;
   $('#kosong').hidden = !!T;
@@ -662,6 +696,8 @@ function rekodkan() {
     pada: new Date().toISOString(),
   };
   P.disimpan = true;
+  P.asal = tandaKerja();
+  buangDraf();
   return tanda('R|' + P.tarikh);
 }
 /* nama ringkas untuk grid: bahagian sebelum BIN/BINTI/A/L/A/P */
@@ -1000,6 +1036,7 @@ $('#senarai').onchange = (e) => {
     }
     P.disimpan = false;
     if (P.T) paparHasil();
+    else simpanDraf();
   }
   if (h !== undefined) {
     const a = P.absen[+h],
@@ -1057,12 +1094,13 @@ $('#sekatSenarai').onclick = (e) => {
   }
 };
 $('#jana').onclick = async () => {
-  if (S.awan.url) {
+  // semak data pusat dahulu, kecuali baru disegerakkan; jangan tahan pengguna lebih 3 saat
+  if (S.awan.url && !(awanMasa && Date.now() - awanMasa < 45000)) {
     const b = $('#jana'),
       t = P.tarikh;
     b.disabled = true;
     b.textContent = 'Menyemak data pusat';
-    await Promise.race([segerak(), new Promise((r) => setTimeout(r, 8000))]);
+    await Promise.race([segerak(), new Promise((r) => setTimeout(r, 3000))]);
     b.textContent = 'Jana relief';
     b.disabled = !P.absen.length;
     if (P.tarikh !== t || !P.absen.length) return;
@@ -1621,6 +1659,7 @@ $('#awanKeluar').onclick = () => {
     return;
   if (S.awan.url === API) panggil({ tindakan: 'keluar' }).catch(() => {});
   localStorage.removeItem(KUNCI);
+  buangDraf();
   S = lengkap(baru());
   P = { tarikh: hariIni(), absen: [], T: null, tetap: {}, disimpan: false, pecah: false };
   papar();
@@ -1635,7 +1674,8 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) segerak();
 });
 addEventListener('beforeunload', (e) => {
-  if (S.awan.url && Object.keys(S.awan.tertunda).length && jalan) e.preventDefault();
+  // perubahan tertunda sudah disimpan dalam peranti dan dihantar selepas dimuat semula; amaran hanya jika simpanan gagal
+  if (!simpanOK && S.awan.url && Object.keys(S.awan.tertunda).length) e.preventDefault();
 });
 
 /* ===== KEKECUALIAN MASA ===== */
@@ -1892,8 +1932,11 @@ $('#laporanExcel').onclick = async () => {
 };
 
 paparSekolah();
-muatTarikh(P.tarikh);
+const dipulih = pulihDraf();
+if (!dipulih) muatTarikh(P.tarikh);
 tab('utama');
+if (dipulih) toast('Kerja yang belum disimpan dipulihkan. Tekan Simpan jika sudah betul.');
+$('#versi').textContent = 'Versi ' + VERSI;
 paparAwan();
 {
   const o = bacaPautan(location.hash);

@@ -1205,3 +1205,24 @@ dialog::backdrop {
   display: grid;
   gap: 16px;
 }
+
+/* Ralat sistem (kawal.js) */
+#ralatSistem {
+  position: relative;
+  z-index: 100;
+  background: var(--merah);
+  color: #fff;
+  padding: 14px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+#ralatSistem p {
+  flex: 1 1 280px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#versi {
+  margin-top: 18px;
+}
