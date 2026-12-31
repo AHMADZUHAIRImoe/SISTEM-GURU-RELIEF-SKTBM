@@ -380,7 +380,7 @@ function opsyenAnjal(dari = 0) {
     sekat: sekatAktif(P.tarikh),
     jam: (t.hadJam || 4) * 60,
     terus: (t.hadTerus || 2) * 60,
-    tutup4: t.tutup4 || 2,
+    tutup4: P.anjal?.tutup4,
     giliran,
     dari: r ? dari : 0,
     lama: r && dari ? { fasa: r.anjal?.fasa || [{ dari: 0, beku: [] }], pecahan: r.anjal?.pecahan || {}, tugasan: r.tugasan } : null,
@@ -394,13 +394,13 @@ function kiraAnjal() {
     const r = Anjal.cadang({ ...opsyenAnjal(P.anjal.dari), mulaBeku: P.anjal.lulusBeku });
     P.T = r.T;
     P.pecah = true;
-    P.anjal = r.fasa.some((f) => f.beku.length) ? { ...P.anjal, fasa: r.fasa, pecahan: r.pecahan, lulusBeku: r.beku } : null;
+    P.anjal = r.fasa.some((f) => f.beku.length) ? { ...P.anjal, fasa: r.fasa, pecahan: r.pecahan, lulusBeku: r.beku, tutup4: r.tutup4 } : null;
     return true;
   }
   if (!S.tetapan.anjal) return false;
   const r = Anjal.cadang({ ...opsyenAnjal(), tetap: manualSahaja() });
   if (r.beku.length) {
-    P.cadang = { beku: r.beku, penuh: r.penuh, pecahan: r.pecahan, belum: r.belum };
+    P.cadang = { beku: r.beku, penuh: r.penuh, pecahan: r.pecahan, belum: r.belum, tutup4: r.tutup4 };
     return false;
   }
   const k = Anjal.susun(opsyenAnjal(), []); // kekalkan agihan terdahulu yang masih sah
@@ -413,6 +413,10 @@ const bekuKini = () => (P.anjal ? P.anjal.fasa[P.anjal.fasa.length - 1].beku : [
 const teksBeku = (L) => (L.length === Anjal.senaraiTahun(S.data).length ? 'semua tahun' : 'Tahun ' + L.join(', ').replace(/, (\d)$/, ' dan $1'));
 const senaraiPecah = (pecahan, L) =>
   L.map((y) => `<li><b>Tahun ${esc(y)}:</b> ${esc(pecahan[y].asal)} dipecahkan ke ${pecahan[y].ke.map(esc).join(pecahan[y].ke.length > 2 ? ', ' : ' dan ')}</li>`).join('');
+const amaranPadat = (pecahan, L) => {
+  const y = L.find((y) => pecahan[y].asal.includes(' dan '));
+  return y ? `<p class="merah"><b>Tahun ${esc(y)} menutup 2 kelas.</b> Murid sekelas hampir dua kali ganda. Gunakan dewan atau letakkan dua guru bagi setiap kumpulan.</p>` : '';
+};
 const minitMasa = (v) => (v ? +v.slice(0, 2) * 60 + +v.slice(3) : 0);
 const masaInput = (m) => (m ? String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') : '');
 const asalTugas = (x) => (x.anjal ? 'Jadual anjal' : nama(x.kod));
@@ -438,14 +442,14 @@ function paparAnjal() {
       n = P.T.filter((t) => t.status === 'BELUM').length;
     e.innerHTML = `<h4>Jadual anjal: ${esc(teksBeku(b))} dibekukan</h4>
       ${n ? `<p class="merah"><b>Guru tidak mencukupi.</b> ${n} slot tidak dapat diisi tanpa melepasi had mengajar. GB perlu memutuskan tindakan seterusnya.</p>` : ''}
-      <ul>${senaraiPecah(A.pecahan, b)}</ul>
+      <ul>${senaraiPecah(A.pecahan, b)}</ul>${amaranPadat(A.pecahan, b)}
       <p class="nota">Kebenaran: ${esc(A.lulus.oleh)}, ${esc(A.lulus.nama)}, ${esc(tk(A.lulus.pada.slice(0, 10)))}${A.lulus.sebab ? '. ' + esc(A.lulus.sebab) : ''}</p>
       <div class="aksi">${S.rekod[P.tarikh] ? `<label>Susun semula mulai pukul<input type="time" id="aDari" value="${masaInput(A.dari)}"></label>` : ''}<button type="button" class="teks" data-anjal="batal">Kembali kepada relief biasa</button></div>`;
   } else if (C)
     e.innerHTML = `<h4>Guru tidak mencukupi untuk relief biasa</h4>
       <p>Relief biasa meninggalkan ${C.kosong} slot kosong dan ${C.lebih} guru melebihi had mengajar. Cadangan: bekukan <b>${esc(teksBeku(C.beku))}</b> pada hari ini.</p>
       ${C.belum ? `<p class="merah"><b>Amaran:</b> ${C.belum} slot masih kosong walaupun jadual anjal digunakan. GB perlu memutuskan tindakan seterusnya.</p>` : ''}
-      <ul>${senaraiPecah(C.pecahan, C.beku)}</ul>
+      <ul>${senaraiPecah(C.pecahan, C.beku)}</ul>${amaranPadat(C.pecahan, C.beku)}
       <div class="borang"><label>Kebenaran diberi oleh<select id="aOleh"><option value="">Pilih</option><option>Guru Besar</option><option>PK Pentadbiran</option><option>PK HEM</option><option>PK Kokurikulum</option></select></label>
       <label>Nama<input id="aNama" maxlength="80"></label><label>Catatan (pilihan)<input id="aSebab" maxlength="120"></label>${S.rekod[P.tarikh] ? '<label>Mula pada pukul (kosongkan jika sepanjang hari)<input type="time" id="aMula"></label>' : ''}</div>
       <p id="aRalat" class="merah" role="alert"></p>
@@ -865,7 +869,6 @@ function paparTetapan() {
   $('#anjalHad').hidden = !t.anjal;
   $('#tJam').value = t.hadJam || 4;
   $('#tTerus').value = t.hadTerus || 2;
-  $('#tTutup').value = t.tutup4 || 2;
   $('#sumber').textContent = `${S.data.sumber}: ${S.data.guru.length} guru, ${S.data.sesi.length} sesi mengajar`;
   $('#tarikhSandaran').textContent = S.sandaran ? 'Sandaran terakhir: ' + tk(S.sandaran) : 'Belum pernah dibuat sandaran.';
   $('#guruSenarai').innerHTML = S.data.guru
@@ -1090,7 +1093,7 @@ $('#anjalKotak').onclick = (e) => {
     if (!oleh || !n) return ($('#aRalat').textContent = 'Pilih pemberi kebenaran dan isi namanya.');
     const dari = minitMasa($('#aMula')?.value);
     P.tetap = manualSahaja();
-    P.anjal = { lulusBeku: dari ? [] : P.cadang.beku, lulus: { oleh, nama: n, sebab: $('#aSebab').value.trim(), pada: new Date().toISOString() }, dari };
+    P.anjal = { lulusBeku: dari ? [] : P.cadang.beku, tutup4: dari ? 1 : P.cadang.tutup4, lulus: { oleh, nama: n, sebab: $('#aSebab').value.trim(), pada: new Date().toISOString() }, dari };
     kira();
     paparHasil();
     toast('Jadual anjal disusun. Semak, kemudian simpan.');
@@ -1171,7 +1174,7 @@ $('#simpanTetapan').onclick = () => {
       .filter(Boolean),
     pecah: $('#tPecah').checked,
     sebabPDF: $('#tSebab').checked,
-    ...($('#tAnjal').checked || S.tetapan.hadJam ? { anjal: $('#tAnjal').checked, hadJam: jam, hadTerus: terus, tutup4: +$('#tTutup').value } : {}),
+    ...($('#tAnjal').checked || S.tetapan.hadJam ? { anjal: $('#tAnjal').checked, hadJam: jam, hadTerus: terus } : {}),
     sheet: sh,
   };
   const ok = tanda('TETAPAN');

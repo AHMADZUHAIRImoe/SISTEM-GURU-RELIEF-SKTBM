@@ -2,7 +2,7 @@
    Apabila satu tahun dibekukan, satu kelas dipecahkan ke kelas lain dalam tahun itu dan guru digilirkan sehingga balik.
    fasa: [{dari, beku:[tahun]}] mengikut masa, supaya jadual boleh disusun semula pada tengah hari tanpa mengubah slot yang sudah berlalu. */
 const Anjal = (() => {
-  const HAD_BEKU = 4; // lebih daripada ini, semua tahun dibekukan
+  const HAD_BEKU = 4; // lebih daripada ini, semua tahun selain tahun akhir dibekukan serentak
   const tahun = (k) => (/^(\d)\s/.exec(k) || [])[1] || '';
   const tindih = (a, b) => a.mula < b.tamat && a.tamat > b.mula;
   const minit = (L) => L.reduce((n, s) => n + s.tamat - s.mula, 0);
@@ -38,10 +38,10 @@ const Anjal = (() => {
   const kelasTahun = (data, y) =>
     [...new Set(data.sesi.filter((s) => tahun(s.kelas) === y).flatMap((s) => Enjin.set(s.kelas)))].sort();
   /* kelas yang dipecah digilirkan mengikut bilangan kali tahun itu pernah dibekukan */
-  function pecahKelas(data, y, n = 0, tutup4 = 2) {
+  function pecahKelas(data, y, n = 0, tutup4 = 1) {
     const K = kelasTahun(data, y);
     if (K.length < 2) return { asal: '', ke: K };
-    // tahun yang ada 4 kelas menutup 2 kelas (boleh diubah di Tetapan); tahun lain menutup 1 kelas sahaja
+    // satu kelas ditutup; tahun yang ada 4 kelas menutup 2 kelas hanya sebagai langkah terakhir
     const m = K.length >= 4 ? tutup4 : 1,
       tutup = Array.from({ length: m }, (_, i) => K[(K.length - m + n * m + i) % K.length]).sort();
     return { asal: tutup.join(' dan '), ke: K.filter((k) => !tutup.includes(k)) };
@@ -271,8 +271,15 @@ const Anjal = (() => {
     }
     T.forEach((t) => t.anjal && !t.relief && (t.beban = 0));
   }
-  /* beku berperingkat: tahun yang paling banyak kelas tanpa guru dahulu */
+  /* beku berperingkat: tahun yang paling banyak kelas tanpa guru dahulu, tahun akhir (Tahun 6) paling lewat.
+     Jika semua tahun sudah dibekukan dan masih tidak cukup, tahun yang ada 4 kelas menutup 2 kelas. */
   function cadang(o) {
+    const r = peringkat({ ...o, tutup4: o.tutup4 || 1 });
+    if (!r.belum || o.tutup4 === 2 || !r.penuh) return r;
+    const s = peringkat({ ...o, tutup4: 2, mulaBeku: r.beku });
+    return s.belum < r.belum ? s : r;
+  }
+  function peringkat(o) {
     const Y = senaraiTahun(o.data).filter((y) => kelasTahun(o.data, y).length > 1);
     // tahun yang sudah dibekukan pada awal hari kekal beku sehingga balik
     let beku = [...new Set([...(o.dari && o.lama ? bekuPada(o.lama.fasa, o.dari - 1) : []), ...(o.mulaBeku || [])])].sort(),
@@ -280,11 +287,12 @@ const Anjal = (() => {
     while (r.belum && beku.length < Y.length) {
       const c = Object.fromEntries(Y.map((y) => [y, 0]));
       for (const t of r.T) if (!t.anjal && c[tahun(t.kelas)] !== undefined) c[tahun(t.kelas)] += t.status === 'BELUM' ? 100 : 1;
-      const y = Y.filter((y) => !beku.includes(y)).sort((a, b) => c[b] - c[a])[0];
-      beku = beku.length < HAD_BEKU ? [...beku, y].sort() : Y;
+      const awal = Y.slice(0, -1),
+        baki = awal.filter((y) => !beku.includes(y)).sort((a, b) => c[b] - c[a]);
+      beku = !baki.length ? Y : beku.length < HAD_BEKU ? [...beku, baki[0]].sort() : [...new Set([...beku, ...awal])].sort();
       r = susun(o, beku);
     }
-    return { ...r, beku, penuh: beku.length === Y.length };
+    return { ...r, beku, penuh: beku.length === Y.length, tutup4: o.tutup4 };
   }
   /* minit bertugas dan tempoh berterusan paling panjang bagi setiap guru yang menerima tugasan */
   function semakHad(o, fasa, T) {
