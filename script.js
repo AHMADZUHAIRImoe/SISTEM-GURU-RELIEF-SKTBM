@@ -8,7 +8,8 @@ const Enjin = (() => {
   const hari = (t) => HARI[new Date(t + 'T00:00:00').getDay()];
   const siri = (t) => Math.round(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10)) / 864e5) + 25569;
   const masa = (m) => Math.floor(m / 60) + '.' + String(m % 60).padStart(2, '0');
-  const waktu = (s) => Math.round(((s.tamat - s.mula) / 30) * 100) / 100;
+  /* beban: ditetapkan hanya pada giliran jadual anjal */
+  const waktu = (s) => s.beban ?? Math.round(((s.tamat - s.mula) / 30) * 100) / 100;
   const tindih = (a, b) => a.mula < b.tamat && a.tamat > b.mula;
   const sama = (a, b) => a.mula === b.mula && a.tamat === b.tamat && a.kelas === b.kelas && a.subj === b.subj;
   const id = (s) => s.kod + '-' + s.mula;
@@ -188,7 +189,7 @@ const Enjin = (() => {
         throw new Error(`Jadual ${s.kod} bertindih pada ${s.hari} ${masa(s.mula)}.`);
     return { guru, sesi };
   }
-  return { berturut, jana, pilihan, import: import_, hari, siri, masa, waktu, id };
+  return { berturut, jana, pilihan, import: import_, hari, siri, masa, waktu, id, pecahSesi, set };
 })();
 
 const $ = (s) => document.querySelector(s),
@@ -339,9 +340,18 @@ function muatTarikh(t) {
       if (x.relief) P.tetap[x.id] = { kod: x.relief, manual: x.manual };
       else if (x.manual) P.tetap[x.id] = { kod: 'X', manual: true };
     });
-    kira(!!r.pecah);
-    const c = (L) => JSON.stringify(L.map((x) => [x.id, x.tamat, x.relief || null]));
-    P.disimpan = c(P.T) === c(r.tugasan);
+    if (r.anjal) {
+      P.anjal = structuredClone(r.anjal);
+      P.anjal.dari = 0;
+      P.T = structuredClone(r.tugasan);
+      P.pecah = true;
+      Anjal.calon(opsyenAnjal(), P.anjal.fasa, P.T);
+      P.disimpan = true;
+    } else {
+      kira(!!r.pecah, true);
+      const c = (L) => JSON.stringify(L.map((x) => [x.id, x.tamat, x.relief || null]));
+      P.disimpan = c(P.T) === c(r.tugasan);
+    }
   }
   const ada = new Set(P.absen.map((a) => a.kod)),
     L = cutiAktif(t).filter((c) => !ada.has(c.kod));
@@ -351,7 +361,103 @@ function muatTarikh(t) {
   }
   papar();
 }
-function kira(pecah = S.tetapan.pecah) {
+/* ===== MOD JADUAL ANJAL: hanya jika dibenarkan di Tetapan, dan untuk tarikh yang diluluskan sahaja ===== */
+function opsyenAnjal(dari = 0) {
+  const t = S.tetapan,
+    r = S.rekod[P.tarikh],
+    giliran = {};
+  for (const [d, x] of Object.entries(S.rekod))
+    if (x.anjal && d < P.tarikh) for (const y of Object.keys(x.anjal.pecahan)) giliran[y] = (giliran[y] || 0) + 1;
+  return {
+    data: S.data,
+    tarikh: P.tarikh,
+    absen: P.absen,
+    sejarah: sejarah(P.tarikh),
+    tetap: P.tetap,
+    had: t.had,
+    pasangan: t.pasangan,
+    pecah: t.pecah,
+    sekat: sekatAktif(P.tarikh),
+    jam: (t.hadJam || 4) * 60,
+    terus: (t.hadTerus || 2) * 60,
+    giliran,
+    dari: r ? dari : 0,
+    lama: r && dari ? { fasa: r.anjal?.fasa || [{ dari: 0, beku: [] }], pecahan: r.anjal?.pecahan || {}, tugasan: r.tugasan } : null,
+  };
+}
+/* pulangkan true jika agihan sudah lengkap di sini; jika tidak, relief biasa diteruskan dan cadangan disimpan */
+function kiraAnjal() {
+  P.cadang = null;
+  if (P.anjal) {
+    // tahun yang sudah diluluskan kekal beku; sistem hanya menambah jika masih tidak mencukupi
+    const r = Anjal.cadang({ ...opsyenAnjal(P.anjal.dari), mulaBeku: P.anjal.lulusBeku });
+    P.T = r.T;
+    P.pecah = true;
+    P.anjal = r.fasa.some((f) => f.beku.length) ? { ...P.anjal, fasa: r.fasa, pecahan: r.pecahan, lulusBeku: r.beku } : null;
+    return true;
+  }
+  if (!S.tetapan.anjal) return false;
+  const r = Anjal.cadang({ ...opsyenAnjal(), tetap: manualSahaja() });
+  if (r.beku.length) {
+    P.cadang = { beku: r.beku, penuh: r.penuh, pecahan: r.pecahan, belum: r.belum };
+    return false;
+  }
+  const k = Anjal.susun(opsyenAnjal(), []); // kekalkan agihan terdahulu yang masih sah
+  P.T = k.belum ? r.T : k.T;
+  P.pecah = true;
+  return true;
+}
+const manualSahaja = () => Object.fromEntries(Object.entries(P.tetap).filter(([, v]) => v.manual));
+const bekuKini = () => (P.anjal ? P.anjal.fasa[P.anjal.fasa.length - 1].beku : []);
+const teksBeku = (L) => (L.length === Anjal.senaraiTahun(S.data).length ? 'semua tahun' : 'Tahun ' + L.join(', ').replace(/, (\d)$/, ' dan $1'));
+const senaraiPecah = (pecahan, L) =>
+  L.map((y) => `<li><b>Tahun ${esc(y)}:</b> ${esc(pecahan[y].asal)} dipecahkan ke ${pecahan[y].ke.map(esc).join(pecahan[y].ke.length > 2 ? ', ' : ' dan ')}</li>`).join('');
+const minitMasa = (v) => (v ? +v.slice(0, 2) * 60 + +v.slice(3) : 0);
+const masaInput = (m) => (m ? String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') : '');
+const asalTugas = (x) => (x.anjal ? 'Jadual anjal' : nama(x.kod));
+/* tugasan bersambung dalam kelas yang sama digabungkan untuk paparan */
+function gabungSlot(L) {
+  const o = [];
+  [...L]
+    .sort((a, b) => a.mula - b.mula)
+    .forEach((t) => {
+      const p = o.find((x) => x.tamat === t.mula && x.kelas === t.kelas && x.subj === t.subj && x.kod === t.kod && (x.relief || '') === (t.relief || ''));
+      if (p) p.tamat = t.tamat;
+      else o.push({ ...t });
+    });
+  return o;
+}
+function paparAnjal() {
+  const e = $('#anjalKotak'),
+    A = P.anjal,
+    C = P.cadang;
+  e.className = A ? 'aktif' : C ? 'cadangan' : '';
+  if (A) {
+    const b = bekuKini(),
+      n = P.T.filter((t) => t.status === 'BELUM').length;
+    e.innerHTML = `<h4>Jadual anjal: ${esc(teksBeku(b))} dibekukan</h4>
+      ${n ? `<p class="merah"><b>Guru tidak mencukupi.</b> ${n} slot tidak dapat diisi tanpa melepasi had mengajar. GB perlu memutuskan tindakan seterusnya.</p>` : ''}
+      <ul>${senaraiPecah(A.pecahan, b)}</ul>
+      <p class="nota">Kebenaran: ${esc(A.lulus.oleh)}, ${esc(A.lulus.nama)}, ${esc(tk(A.lulus.pada.slice(0, 10)))}${A.lulus.sebab ? '. ' + esc(A.lulus.sebab) : ''}</p>
+      <div class="aksi">${S.rekod[P.tarikh] ? `<label>Susun semula mulai pukul<input type="time" id="aDari" value="${masaInput(A.dari)}"></label>` : ''}<button type="button" class="teks" data-anjal="batal">Kembali kepada relief biasa</button></div>`;
+  } else if (C)
+    e.innerHTML = `<h4>Guru tidak mencukupi untuk relief biasa</h4>
+      <p>Relief biasa meninggalkan ${C.kosong} slot kosong dan ${C.lebih} guru melebihi had mengajar. Cadangan: bekukan <b>${esc(teksBeku(C.beku))}</b> pada hari ini.</p>
+      ${C.belum ? `<p class="merah"><b>Amaran:</b> ${C.belum} slot masih kosong walaupun jadual anjal digunakan. GB perlu memutuskan tindakan seterusnya.</p>` : ''}
+      <ul>${senaraiPecah(C.pecahan, C.beku)}</ul>
+      <div class="borang"><label>Kebenaran diberi oleh<select id="aOleh"><option value="">Pilih</option><option>Guru Besar</option><option>PK Pentadbiran</option><option>PK HEM</option><option>PK Kokurikulum</option></select></label>
+      <label>Nama<input id="aNama" maxlength="80"></label><label>Catatan (pilihan)<input id="aSebab" maxlength="120"></label>${S.rekod[P.tarikh] ? '<label>Mula pada pukul (kosongkan jika sepanjang hari)<input type="time" id="aMula"></label>' : ''}</div>
+      <p id="aRalat" class="merah" role="alert"></p>
+      <button type="button" class="utama" data-anjal="aktif">Aktifkan jadual anjal</button>`;
+  else e.innerHTML = '';
+}
+function kira(pecah = S.tetapan.pecah, muat) {
+  P.cadang = null;
+  if (!muat && kiraAnjal()) {
+    ingat();
+    P.disimpan = false;
+    return;
+  }
   P.pecah = pecah;
   P.T = Enjin.jana({
     data: S.data,
@@ -364,6 +470,12 @@ function kira(pecah = S.tetapan.pecah) {
     pecah,
     sekat: sekatAktif(P.tarikh),
   });
+  if (P.cadang) {
+    const o = opsyenAnjal(),
+      H = Object.values(Anjal.semakHad(o, [{ dari: 0, beku: [] }], P.T));
+    P.cadang.kosong = P.T.filter((t) => t.status === 'BELUM').length;
+    P.cadang.lebih = H.filter((x) => x.minit > o.jam || x.terus > o.terus).length;
+  }
   ingat();
   P.disimpan = false;
 }
@@ -479,6 +591,9 @@ function paparHasil() {
     return;
   }
   P.berubah = false;
+  paparAnjal();
+  const oA = P.anjal && opsyenAnjal(),
+    lebihHad = P.anjal ? Anjal.penyemak(oA, P.anjal.fasa, T) : () => false;
   const perlu = T.filter((t) => t.status !== 'TIDAK'),
     belum = T.filter((t) => t.status === 'BELUM').length,
     H = sejarah(P.tarikh),
@@ -495,7 +610,9 @@ function paparHasil() {
   ]
     .map(([k, n, t]) => `<div class="${k}"><b>${n}</b><span>${t}</span></div>`)
     .join('');
-  $('#peraturan').textContent = P.pecah
+  $('#peraturan').textContent = P.anjal
+    ? `Guru digilirkan dalam had ${S.tetapan.hadJam || 4} jam sehari dan ${S.tetapan.hadTerus || 2} jam tanpa henti.`
+    : P.pecah
     ? 'Satu masa satu guru: tiada guru mendapat dua masa berturut-turut dalam kelas yang sama.'
     : 'Seorang guru mengambil keseluruhan sesi yang berterusan.';
   const K = new Map();
@@ -511,8 +628,8 @@ function paparHasil() {
           ([k, L]) =>
             `<section class="masa"><h3>${k}<small>${esc([...new Set(L.map(([t]) => t.period))].join(', '))}</small></h3><div>${L.map(
               ([t, i]) => {
-                const pl = Enjin.pilihan(T, t, H, P.pecah);
-                return `<div class="tugas ${t.status}"><div class="kelas"><b>${esc(t.kelas)}</b><span>${esc(t.subj)}</span></div><div class="asal"><span>${esc(nama(t.kod))}</span><span class="sb ${warnaSebab(sebabGuru(P.absen, t.kod))}">${esc(sebabGuru(P.absen, t.kod))}</span></div><div class="relief"><select data-i="${i}" aria-label="Guru relief ${k} ${esc(t.kelas)}">${t.status === 'BELUM' ? `<option value="" selected>Belum diagihkan${pl.length ? '' : ' (tiada guru kosong)'}</option>` : ''}<option value="X" ${t.status === 'TIDAK' ? 'selected' : ''}>${esc(t.status === 'TIDAK' ? t.nota : 'Tidak perlu relief')}</option>${pl.map((p) => `<option value="${esc(p.kod)}" ${p.kod === t.relief ? 'selected' : ''}>${esc(nama(p.kod))} (${p.beban})</option>`).join('')}</select>${t.manual ? '<small>Dipilih secara manual</small>' : ''}</div></div>`;
+                const pl = Enjin.pilihan(T, t, H, P.pecah && !P.anjal);
+                return `<div class="tugas ${t.status}"><div class="kelas"><b>${esc(t.kelas)}</b><span>${t.anjal ? 'Kelas gabungan' : esc(t.subj)}</span></div><div class="asal">${t.anjal ? '<span class="sb sbAnjal">JADUAL ANJAL</span>' : `<span>${esc(nama(t.kod))}</span><span class="sb ${warnaSebab(sebabGuru(P.absen, t.kod))}">${esc(sebabGuru(P.absen, t.kod))}</span>`}</div><div class="relief"><select data-i="${i}" aria-label="Guru relief ${k} ${esc(t.kelas)}">${t.status === 'BELUM' ? `<option value="" selected>Belum diagihkan${pl.length ? '' : ' (tiada guru kosong)'}</option>` : ''}<option value="X" ${t.status === 'TIDAK' ? 'selected' : ''}>${esc(t.status === 'TIDAK' ? t.nota : 'Tidak perlu relief')}</option>${pl.map((p) => `<option value="${esc(p.kod)}" ${p.kod === t.relief ? 'selected' : ''}>${esc(nama(p.kod))} (${p.beban})${lebihHad(p.kod, t) ? ', melebihi had' : ''}</option>`).join('')}</select>${t.manual ? '<small>Dipilih secara manual</small>' : ''}</div></div>`;
               },
             ).join('')}</div></section>`,
         )
@@ -524,16 +641,56 @@ function rekodkan() {
     pecah: P.pecah,
     absen: structuredClone(P.absen),
     tugasan: P.T.map(({ calon, ...t }) => t),
+    ...(P.anjal ? { anjal: (({ dari, ...a }) => structuredClone(a))(P.anjal) } : {}),
     pada: new Date().toISOString(),
   };
   P.disimpan = true;
   return tanda('R|' + P.tarikh);
 }
+/* nama ringkas untuk grid: bahagian sebelum BIN/BINTI/A/L/A/P */
+const namaRingkas = (k) => nama(k).split(/\s+(?:BIN|BINTI|BT\.?|B\.|A\/L|A\/P)\s+/i)[0];
+function pdfAnjal(d, t, R, y) {
+  const A = R.anjal,
+    beku = [...new Set(A.fasa.flatMap((f) => f.beku))].sort(),
+    w = d.internal.pageSize.getWidth(),
+    pecah = beku.map((x) => `${A.pecahan[x].asal} ke ${A.pecahan[x].ke.join(', ')}`).join(';  ');
+  const tx = d.setFont('helvetica', 'normal').setFontSize(9).splitTextToSize(`Kelas dipecahkan: ${pecah}.   Kebenaran: ${A.lulus.oleh}, ${A.lulus.nama}.`, w - 38);
+  d.text(tx, 14, y);
+  y += tx.length * 4;
+  for (const x of beku) {
+    const T = R.tugasan.filter((s) => s.anjal && Anjal.tahun(s.kelas) === x),
+      M = [...new Map(T.map((s) => [s.mula, s])).values()].sort((a, b) => a.mula - b.mula),
+      lb = (w - 28 - 22) / M.length;
+    d.autoTable({
+      startY: y,
+      margin: { left: 14, right: 14, bottom: 14 },
+      head: [['Tahun ' + x, ...M.map(lbl)]],
+      body: A.pecahan[x].ke.map((k) => {
+        const b = [k];
+        for (let i = 0; i < M.length; ) {
+          const g = (T.find((s) => s.kelas === k && s.mula === M[i].mula) || {}).relief;
+          let n = 1;
+          while (g && i + n < M.length && M[i + n].mula === M[i + n - 1].tamat && (T.find((s) => s.kelas === k && s.mula === M[i + n].mula) || {}).relief === g) n++;
+          b.push({ content: g ? namaRingkas(g) : 'BELUM DIAGIHKAN', colSpan: n, styles: g ? {} : { textColor: [170, 20, 20], fontStyle: 'bold' } });
+          i += n;
+        }
+        return b;
+      }),
+      theme: 'grid',
+      styles: { font: 'helvetica', fontSize: 7, cellPadding: 1.1, halign: 'center', valign: 'middle', lineColor: [150, 158, 175], lineWidth: 0.15, textColor: 20 },
+      headStyles: { fillColor: [38, 42, 140], textColor: 255, fontSize: 7 },
+      columnStyles: { 0: { cellWidth: 22, fontStyle: 'bold' }, ...Object.fromEntries(M.map((_, i) => [i + 1, { cellWidth: lb }])) },
+      pageBreak: 'avoid',
+    });
+    y = d.lastAutoTable.finalY + 2.5;
+  }
+  return y + 3;
+}
 function buatPDF(t, R) {
   const { jsPDF } = window.jspdf,
     d = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }),
     w = d.internal.pageSize.getWidth(),
-    L = R.tugasan,
+    L = R.tugasan.filter((x) => !x.anjal),
     sb = S.tetapan.sebabPDF !== false,
     ir = sb ? 7 : 6,
     lebar = sb ? [10, 18, 25, 36, 21, 51, 30, 55, 23] : [10, 18, 25, 38, 23, 58, 65, 32],
@@ -548,15 +705,17 @@ function buatPDF(t, R) {
     .text(S.tetapan.sekolah, w / 2, 14, { align: 'center' });
   d.setTextColor(0)
     .setFontSize(13)
-    .text('JADUAL GURU RELIEF', w / 2, 21, { align: 'center' });
+    .text(R.anjal ? 'JADUAL ANJAL DAN GURU RELIEF' : 'JADUAL GURU RELIEF', w / 2, 21, { align: 'center' });
   d.setFontSize(11).text(`Tarikh: ${tk(t)}     Hari: ${Enjin.hari(t)}`, w / 2, 27.5, { align: 'center' });
   const tx = d
     .setFont('helvetica', 'normal')
     .setFontSize(9)
     .splitTextToSize('Guru tidak hadir: ' + R.absen.map((a) => nama(a.kod) + (sb ? ` (${namaSebab(a.sebab)})` : '')).join(', '), w - 28);
   d.text(tx, 14, 36);
-  d.autoTable({
-    startY: 36 + tx.length * 4,
+  let y0 = 36 + tx.length * 4;
+  if (R.anjal) y0 = pdfAnjal(d, t, R, y0);
+  if (L.length || !R.anjal) d.autoTable({
+    startY: y0,
     margin: { left: 14, right: 14, bottom: 16 },
     head: [['Bil', 'Period', 'Masa', 'Kelas', 'Subjek', 'Guru asal', ...(sb ? ['Sebab'] : []), 'Guru relief', 'Tandatangan']],
     body: L.map((x, i) => [
@@ -625,6 +784,7 @@ const warnaSebab = (s) => (SEBAB_WARNA.find((x) => x[0] === s) || [])[1] || 'sbK
 const sebabGuru = (L, k) => namaSebab((L.find((a) => a.kod === k) || {}).sebab);
 const failPDF = (t) => `JADUAL_RELIEF_${t}.pdf`;
 function teks() {
+  if (P.anjal) return teksAnjal();
   const L = P.T.filter((t) => t.status !== 'TIDAK');
   return (
     `*JADUAL GURU RELIEF*\n${tk(P.tarikh)} (${Enjin.hari(P.tarikh)})\n` +
@@ -662,14 +822,14 @@ function paparRekod() {
     ? K.map((t) => {
         const r = S.rekod[t],
           b = r.tugasan.filter((x) => x.status === 'BELUM').length;
-        return `<tr><td data-l="Tarikh"><b>${tp(t)}</b> ${kapital(Enjin.hari(t))}</td><td data-l="Tidak hadir">${r.absen.length}</td><td data-l="Relief">${r.tugasan.filter((x) => x.relief).length}${b ? ` <span class="merah">(${b} belum)</span>` : ''}</td><td class="btns"><button data-buka="${t}">Buka</button><button data-pdf="${t}">PDF</button><button data-padam="${t}" class="lembut">Padam</button></td></tr>`;
+        return `<tr><td data-l="Tarikh"><b>${tp(t)}</b> ${kapital(Enjin.hari(t))}${r.anjal ? ' <span class="sb sbAnjal">ANJAL</span>' : ''}</td><td data-l="Tidak hadir">${r.absen.length}</td><td data-l="Relief">${r.tugasan.filter((x) => x.relief).length}${b ? ` <span class="merah">(${b} belum)</span>` : ''}</td><td class="btns"><button data-buka="${t}">Buka</button><button data-pdf="${t}">PDF</button><button data-padam="${t}" class="lembut">Padam</button></td></tr>`;
       }).join('')
     : '<tr><td colspan="4">Belum ada rekod.</td></tr>';
   const o = {};
   for (const [d, r] of Object.entries(S.rekod))
     if (d >= S.tetapan.mula)
       for (const x of r.tugasan)
-        if (x.relief) {
+        if (x.relief && Enjin.waktu(x)) {
           const e = (o[x.relief] ||= { n: 0, w: 0 });
           e.n++;
           e.w += Enjin.waktu(x);
@@ -700,6 +860,10 @@ function paparTetapan() {
   $('#tPasangan').value = t.pasangan.join(', ');
   $('#tPecah').checked = t.pecah;
   $('#tSebab').checked = t.sebabPDF !== false;
+  $('#tAnjal').checked = !!t.anjal;
+  $('#anjalHad').hidden = !t.anjal;
+  $('#tJam').value = t.hadJam || 4;
+  $('#tTerus').value = t.hadTerus || 2;
   $('#sumber').textContent = `${S.data.sumber}: ${S.data.guru.length} guru, ${S.data.sesi.length} sesi mengajar`;
   $('#tarikhSandaran').textContent = S.sandaran ? 'Sandaran terakhir: ' + tk(S.sandaran) : 'Belum pernah dibuat sandaran.';
   $('#guruSenarai').innerHTML = S.data.guru
@@ -888,7 +1052,7 @@ $('#jana').onclick = async () => {
   }
   kira();
   paparHasil();
-  if (matchMedia('(max-width:900px)').matches)
+  if (P.cadang || P.anjal || matchMedia('(max-width:900px)').matches)
     $('#hasil').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 };
 $('#semula').onclick = () => {
@@ -912,8 +1076,36 @@ $('#jadual').onchange = (e) => {
     t.status = 'ADA';
     t.nota = '';
   }
+  if (P.anjal) Anjal.kiraBeban(opsyenAnjal(), P.anjal.fasa, P.T);
   P.disimpan = false;
   paparHasil();
+};
+$('#anjalKotak').onclick = (e) => {
+  const a = e.target.dataset.anjal;
+  if (a === 'aktif') {
+    const oleh = $('#aOleh').value,
+      n = $('#aNama').value.trim();
+    if (!oleh || !n) return ($('#aRalat').textContent = 'Pilih pemberi kebenaran dan isi namanya.');
+    const dari = minitMasa($('#aMula')?.value);
+    P.tetap = manualSahaja();
+    P.anjal = { lulusBeku: dari ? [] : P.cadang.beku, lulus: { oleh, nama: n, sebab: $('#aSebab').value.trim(), pada: new Date().toISOString() }, dari };
+    kira();
+    paparHasil();
+    toast('Jadual anjal disusun. Semak, kemudian simpan.');
+  }
+  if (a === 'batal' && confirm('Batalkan jadual anjal untuk tarikh ini dan kembali kepada relief biasa?')) {
+    P.anjal = null;
+    P.tetap = Object.fromEntries(Object.entries(P.tetap).filter(([k]) => !k.startsWith('ANJAL-')));
+    kira();
+    paparHasil();
+  }
+};
+$('#anjalKotak').onchange = (e) => {
+  if (e.target.id !== 'aDari' || !P.anjal) return;
+  P.anjal.dari = minitMasa(e.target.value);
+  kira();
+  paparHasil();
+  if (P.anjal?.dari) toast('Slot sebelum ' + Enjin.masa(P.anjal.dari) + ' dikekalkan seperti dalam rekod.');
 };
 $('#pdf').onclick = async () => {
   if (!P.T.length) return toast('Tiada tugasan untuk dicetak.', 1);
@@ -957,12 +1149,16 @@ $('#rekodSenarai').onclick = async (e) => {
     paparRekod();
   }
 };
+$('#tAnjal').onchange = (e) => ($('#anjalHad').hidden = !e.target.checked);
 $('#simpanTetapan').onclick = () => {
   const h = +$('#tHad').value,
     sh = $('#tSheet').value.trim();
   if (sh && !/^https:\/\/docs\.google\.com\//.test(sh))
     return toast('Pautan Google Sheet mesti bermula dengan https://docs.google.com/.', 1);
   if (!(h >= 1 && h <= 10) || !$('#tMula').value || !$('#tSekolah').value.trim()) return toast('Semak semula nilai tetapan.', 1);
+  const jam = +$('#tJam').value,
+    terus = +$('#tTerus').value;
+  if (!(jam >= 2 && jam <= 6) || !(terus >= 1 && terus <= 4)) return toast('Had mengajar mesti 2 hingga 6 jam sehari, dan 1 hingga 4 jam tanpa henti.', 1);
   S.tetapan = {
     sekolah: $('#tSekolah').value.trim(),
     had: h,
@@ -973,6 +1169,7 @@ $('#simpanTetapan').onclick = () => {
       .filter(Boolean),
     pecah: $('#tPecah').checked,
     sebabPDF: $('#tSebab').checked,
+    ...($('#tAnjal').checked || S.tetapan.hadJam ? { anjal: $('#tAnjal').checked, hadJam: jam, hadTerus: terus } : {}),
     sheet: sh,
   };
   const ok = tanda('TETAPAN');
@@ -1155,7 +1352,7 @@ function paparanSheet(k) {
       lbl(x),
       x.kelas,
       x.subj,
-      nama(x.kod),
+      asalTugas(x),
       x.relief ? nama(x.relief) : '',
       x.relief ? 'Diagihkan' : x.status === 'BELUM' ? 'Belum diagihkan' : 'Tidak perlu',
       x.relief ? Enjin.waktu(x) : 0,
@@ -1451,9 +1648,46 @@ const slipGuru = () => {
   P.T.forEach((t) => {
     if (t.relief) m.set(t.relief, [...(m.get(t.relief) || []), t]);
   });
+  if (P.anjal) Anjal.batal(opsyenAnjal(), P.anjal.fasa).forEach((s) => m.has(s.kod) || m.set(s.kod, []));
   return m;
 };
+/* satu hari penuh seorang guru: kelas biasa yang masih berjalan, giliran anjal dan relief */
+const hariGuru = (k, L) =>
+  gabungSlot([...L, ...Anjal.biasa(opsyenAnjal(), P.anjal.fasa).filter((s) => s.kod === k)]).map((t) => ({
+    ...t,
+    jenis: t.anjal ? 'Kelas gabungan' : t.relief ? 'Relief ' + t.subj + ', ganti ' + nama(t.kod) : 'Kelas biasa ' + t.subj,
+  }));
+function teksAnjal() {
+  const b = bekuKini();
+  return (
+    `*JADUAL ANJAL*\n${tk(P.tarikh)} (${Enjin.hari(P.tarikh)})\n\nDibekukan: ${teksBeku(b)}` +
+    b.map((y) => `\n• ${P.anjal.pecahan[y].asal} dipecahkan ke ${P.anjal.pecahan[y].ke.join(', ')}`).join('') +
+    b
+      .flatMap((y) => P.anjal.pecahan[y].ke)
+      .map(
+        (k) =>
+          `\n\n*${k}*` +
+          gabungSlot(P.T.filter((t) => t.anjal && t.kelas === k))
+            .map((t) => `\n${lbl(t)}  ${t.relief ? nama(t.relief) : 'BELUM DIAGIHKAN'}`)
+            .join(''),
+      )
+      .join('') +
+    '\n\n*RELIEF TAHUN LAIN*' +
+    (gabungSlot(P.T.filter((t) => !t.anjal && t.status !== 'TIDAK'))
+      .map((t) => `\n• ${lbl(t)} | ${t.kelas} | ${t.subj} ➜ ${t.relief ? nama(t.relief) : 'BELUM DIAGIHKAN'}`)
+      .join('') || '\nTiada') +
+    '\n\nMohon guru mengambil maklum. Terima kasih.'
+  );
+}
 function teksSlip(k) {
+  if (P.anjal) {
+    const L = hariGuru(k, slipGuru().get(k));
+    return (
+      `*JADUAL ANJAL: JADUAL ANDA HARI INI*\n${tp(P.tarikh)} (${kapital(Enjin.hari(P.tarikh))})\n\n${nama(k)}\n` +
+      (L.length ? L.map((t) => `\n• ${lbl(t)} | ${t.kelas}\n  ${t.jenis}`).join('') : '\nKelas biasa anda dibatalkan. Tiada tugasan hari ini.') +
+      `\n\nJadual biasa ${teksBeku(bekuKini())} dibekukan. Ikut slip ini sahaja. Terima kasih.`
+    );
+  }
   return (
     `*NOTIS TUGASAN GURU RELIEF*\n${tp(P.tarikh)} (${kapital(Enjin.hari(P.tarikh))})\n\n${nama(k)}\n` +
     slipGuru()
@@ -1471,7 +1705,7 @@ function paparSlip() {
     .sort((a, b) => nama(a[0]).localeCompare(nama(b[0])))
     .map(
       ([k, L]) =>
-        `<li><div><b>${esc(nama(k))}</b><span>${L.map((t) => lbl(t) + ' ' + esc(t.kelas)).join(', ')}</span></div><div class="btns"><button type="button" data-slip="${esc(k)}">Salin</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(teksSlip(k))}">WhatsApp</a></div></li>`,
+        `<li><div><b>${esc(nama(k))}</b><span>${(P.anjal ? hariGuru(k, L) : L).map((t) => lbl(t) + ' ' + esc(t.kelas)).join(', ') || 'Tiada tugasan'}</span></div><div class="btns"><button type="button" data-slip="${esc(k)}">Salin</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(teksSlip(k))}">WhatsApp</a></div></li>`,
     )
     .join('');
   $('#slipKotak').showModal();
@@ -1498,10 +1732,12 @@ function dataLaporan(b) {
     g = (k) => G.get(k) || G.set(k, { kod: k, sebab: {}, hari: 0, n: 0, w: 0 }).get(k);
   let hari = 0,
     tugas = 0,
+    anjal = 0,
     belum = 0;
   for (const [t, r] of Object.entries(S.rekod))
     if (t.startsWith(b)) {
       hari++;
+      if (r.anjal) anjal++;
       r.absen.forEach((a) => {
         const x = g(a.kod),
           s = namaSebab(a.sebab);
@@ -1512,9 +1748,8 @@ function dataLaporan(b) {
       r.tugasan.forEach((x) => {
         if (x.relief) {
           const y = g(x.relief);
-          y.n++;
+          if (Enjin.waktu(x)) (y.n++, tugas++);
           y.w += Enjin.waktu(x);
-          tugas++;
         } else if (x.status === 'BELUM') belum++;
       });
     }
@@ -1523,6 +1758,7 @@ function dataLaporan(b) {
   return {
     hari,
     tugas,
+    anjal,
     belum,
     kepala: ['Guru', ...kol, 'Jumlah hari tidak hadir', 'Tugasan relief', 'Waktu relief'],
     baris: [...G.values()]
@@ -1539,7 +1775,7 @@ function paparLaporan() {
   p.value = v;
   const D = dataLaporan(v);
   $('#laporanRingkas').textContent = D.hari
-    ? `${D.hari} hari direkodkan, ${D.tugas} tugasan relief diagihkan, ${D.belum} belum diagihkan.`
+    ? `${D.hari} hari direkodkan, ${D.tugas} tugasan relief diagihkan, ${D.belum} belum diagihkan.${D.anjal ? ` ${D.anjal} hari jadual anjal.` : ''}`
     : 'Belum ada rekod untuk bulan ini.';
   $('#laporanPDF').disabled = $('#laporanExcel').disabled = !D.hari;
   $('#laporanJadual').innerHTML = D.hari
@@ -1625,7 +1861,7 @@ $('#laporanExcel').onclick = async () => {
           lbl(x),
           x.kelas,
           x.subj,
-          nama(x.kod),
+          asalTugas(x),
           x.relief ? nama(x.relief) : x.status === 'BELUM' ? 'Belum diagihkan' : x.nota,
         ]),
       ),

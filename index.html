@@ -133,6 +133,7 @@
                     ><button id="pdf" class="utama" type="button">Simpan dan muat turun PDF</button>
                   </div>
                 </div>
+                <div id="anjalKotak"></div>
                 <div id="kad"></div>
                 <div id="jadual"></div>
                 <div class="kaki nota">
@@ -214,6 +215,16 @@
                   ><b>Papar sebab tidak hadir dalam PDF</b>Matikan jika PDF ditampal di tempat umum atau dikongsi kepada semua guru.</span
                 ></label
               >
+              <label class="suis"
+                ><input type="checkbox" id="tAnjal" /><span
+                  ><b>Benarkan Mod Jadual Anjal</b>Had mengajar di bawah dipatuhi semasa relief diagihkan. Jika guru masih tidak mencukupi, sistem mencadangkan
+                  tahun yang perlu dibekukan. Jadual anjal hanya bermula selepas kebenaran GB atau PK dicatat.</span
+                ></label
+              >
+              <div id="anjalHad" class="borang">
+                <label>Had mengajar sehari, termasuk relief (jam)<input id="tJam" type="number" min="2" max="6" step="0.5" /></label
+                ><label>Had mengajar tanpa henti (jam)<input id="tTerus" type="number" min="1" max="4" step="0.5" /></label>
+              </div>
               <div class="borang">
                 <label>Had tugasan relief seorang guru sehari<input id="tHad" type="number" min="1" max="10" /></label
                 ><label>Subjek yang boleh dikendalikan rakan sahaja<input id="tPasangan" /></label
@@ -323,6 +334,22 @@
               </ol>
             </details>
             <details>
+              <summary>Jadual anjal apabila ramai guru tiada</summary>
+              <ol>
+                <li>Hidupkan Benarkan Mod Jadual Anjal di Tetapan. Mod ini dimatikan pada asalnya.</li>
+                <li>Pilih guru yang tidak hadir dan tekan Jana relief. Jika relief biasa mencukupi, tiada apa-apa berubah.</li>
+                <li>Jika tidak mencukupi, sistem mencadangkan tahun yang perlu dibekukan, satu demi satu. Lebih daripada 4 tahun, semua tahun dibekukan.</li>
+                <li>Dapatkan kebenaran GB atau PK, isi nama pemberi kebenaran, kemudian tekan Aktifkan jadual anjal. Ia terpakai untuk tarikh itu sahaja.</li>
+                <li>Semak, kemudian tekan Simpan dan muat turun PDF. Hantar slip kepada setiap guru.</li>
+              </ol>
+              <ul>
+                <li>Satu kelas dalam tahun yang dibekukan dipecahkan ke kelas lain. Kelas yang dipecah digilirkan pada setiap kejadian.</li>
+                <li>Guru yang balik awal: tambah guru itu, tekan Jana relief, kemudian isi Susun semula mulai pukul. Slot sebelum masa itu kekal seperti dalam rekod yang disimpan.</li>
+                <li>Hanya masa mengajar yang melebihi jadual asal guru dikira sebagai beban relief.</li>
+                <li>Nama murid tidak disimpan. Guru kelas menguruskan senarai pecahan murid.</li>
+              </ul>
+            </details>
+            <details>
               <summary>Jika keadaan berubah</summary>
               <ul>
                 <li>Pilih semula tarikh yang sama, tambah guru, kemudian tekan Jana relief. Agihan yang masih sah dikekalkan.</li>
@@ -371,6 +398,7 @@
       <ul id="slipSenarai"></ul>
     </dialog>
     <div id="toast" role="status" aria-live="polite"></div>
+    <script src="anjal.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
