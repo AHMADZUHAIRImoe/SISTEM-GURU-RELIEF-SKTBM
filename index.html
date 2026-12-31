@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Sistem Guru Relief, SK Taman Bukit Maluri</title>
+    <link rel="icon" href="logo.png" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400..700&family=Source+Sans+3:wght@400..700&display=swap" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="terkunci">
+    <!-- LOG MASUK -->
+    <div id="masukLog">
+      <form id="masukBorang" class="kertas">
+        <img src="logo.png" alt="Lencana sekolah" />
+        <h1>Sistem Guru Relief</h1>
+        <p class="nota">SK Taman Bukit Maluri. Untuk pentadbir relief sahaja.</p>
+        <label>Pautan pengaktifan atau pautan pelayan<input id="masukUrl" type="url" autocomplete="off" required /></label>
+        <label>Kod akses<input id="masukKod" type="password" autocomplete="off" /><small>Tidak perlu jika anda menggunakan pautan pengaktifan.</small></label>
+        <p id="masukRalat" class="merah" role="alert"></p>
+        <button id="masukButang" class="utama" type="submit">Aktifkan peranti</button>
+        <p class="nota">Peranti ini kekal aktif sehingga anda log keluar.</p>
+      </form>
+    </div>
+
+    <!-- APLIKASI -->
+    <div id="aplikasi">
+      <header>
+        <img id="logo" src="logo.png" alt="Lencana sekolah" />
+        <div class="nama">
+          <h1>Sistem Guru Relief</h1>
+          <p id="sekolah"></p>
+        </div>
+        <nav aria-label="Menu">
+          <button type="button" data-tab="utama">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 9.5h16M8 3v4M16 3v4M8 14l2.5 2.5L16 12" /></svg><span>Relief</span></button
+          ><button type="button" data-tab="rekod">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg><span>Rekod</span></button
+          ><button type="button" data-tab="laporan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6" /></svg><span>Laporan</span></button
+          ><button type="button" data-tab="tetapan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" /></svg><span>Tetapan</span></button
+          ><button type="button" data-tab="panduan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 8.5h6M9 12.5h6" /></svg><span>Panduan</span>
+          </button>
+        </nav>
+        <button id="awan" type="button" title="Segerakkan sekarang"></button>
+      </header>
+
+      <main>
+        <div id="amaranSimpan" class="amaran" hidden>Pelayar ini tidak membenarkan simpanan. Elakkan mod Incognito supaya data tidak hilang.</div>
+
+        <section id="utama">
+          <div class="barTarikh">
+            <button id="semalam" type="button" class="ikon" aria-label="Hari sekolah sebelumnya">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            <div class="tajukHari">
+              <h2 id="hari"></h2>
+              <p id="tarikhPenuh"></p>
+            </div>
+            <button id="esok" type="button" class="ikon" aria-label="Hari sekolah seterusnya">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+            <label class="pilihTarikh">Pilih tarikh<input type="date" id="tarikh" /></label>
+            <p id="cuti" class="merah" hidden>Hujung minggu. Tiada jadual waktu pada hari ini.</p>
+          </div>
+
+          <div class="ruang">
+            <div id="masuk" class="kertas">
+              <div class="carian">
+                <label for="cari">Siapa yang tidak hadir?</label
+                ><input
+                  id="cari"
+                  type="text"
+                  role="combobox"
+                  aria-expanded="false"
+                  aria-controls="cadangan"
+                  aria-autocomplete="list"
+                  autocomplete="off"
+                  placeholder="Taip nama guru"
+                />
+                <ul id="cadangan" role="listbox" aria-label="Nama guru" hidden></ul>
+              </div>
+              <ul id="senarai"></ul>
+              <p id="arahan" class="nota" hidden>Kelas berwarna biru akan diganti. Tekan kelas yang guru masih boleh ajar untuk mengecualikannya.</p>
+              <button id="jana" class="utama" type="button">Jana relief</button>
+              <details id="sekat">
+                <summary>Guru hadir tetapi tidak boleh diganggu<span id="sekatBil"></span></summary>
+                <ul id="sekatSenarai"></ul>
+                <div class="borang">
+                  <label class="penuh">Guru<select id="sGuru"></select></label><label>Dari<input type="time" id="sMula" value="07:35" /></label
+                  ><label>Hingga<input type="time" id="sTamat" value="12:55" /></label
+                  ><label class="penuh"
+                    >Berlaku pada<select id="sUlang">
+                      <option value="tarikh">Tarikh ini sahaja</option>
+                      <option value="hari">Setiap minggu</option>
+                    </select></label
+                  ><label class="penuh">Catatan<input id="sNota" maxlength="60" placeholder="Contoh: Mesyuarat panitia" /></label>
+                </div>
+                <button id="tambahSekat" type="button">Tambah kekecualian</button>
+              </details>
+            </div>
+
+            <div class="kanan">
+              <div id="kosong">
+                <h3 id="kosongTajuk"></h3>
+                <p id="kosongTeks"></p>
+              </div>
+              <div id="hasil" hidden>
+                <div class="kepala">
+                  <div>
+                    <h3>Jadual relief<span id="status"></span></h3>
+                    <p id="ringkas"></p>
+                  </div>
+                  <div class="aksi">
+                    <button id="wa" type="button">Salin teks</button><button id="slip" type="button">Slip guru</button
+                    ><button id="pdf" class="utama" type="button">Simpan dan muat turun PDF</button>
+                  </div>
+                </div>
+                <div id="jadual"></div>
+                <div class="kaki nota">
+                  <p><span id="peraturan"></span> Nombor dalam kurungan ialah waktu relief terkumpul guru itu.</p>
+                  <button id="semula" class="teks" type="button">Jana semula dari awal</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="rekod" hidden>
+          <h2 class="tajukLaman">Rekod</h2>
+          <div class="dua">
+            <div class="kertas">
+              <h3>Jadual yang disimpan</h3>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tarikh</th>
+                    <th>Tidak hadir</th>
+                    <th>Relief</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="rekodSenarai"></tbody>
+              </table>
+            </div>
+            <div class="kertas">
+              <h3>Beban relief setiap guru</h3>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Guru</th>
+                    <th>Tugasan</th>
+                    <th class="lajurBar">Waktu</th>
+                  </tr>
+                </thead>
+                <tbody id="statistik"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="laporan" hidden>
+          <div class="kepala">
+            <div>
+              <h2 class="tajukLaman">Laporan bulanan</h2>
+              <p id="laporanRingkas" class="nota"></p>
+            </div>
+            <div class="aksi">
+              <select id="bulan" aria-label="Bulan"></select
+              ><button id="laporanExcel" type="button">Muat turun Excel</button><button id="laporanPDF" class="utama" type="button">Muat turun PDF</button>
+            </div>
+          </div>
+          <div class="kertas">
+            <table id="laporanJadual"></table>
+            <p class="nota">Dikira daripada jadual yang telah disimpan. Ketidakhadiran separuh hari dikira sebagai satu hari.</p>
+          </div>
+        </section>
+
+        <section id="tetapan" hidden>
+          <h2 class="tajukLaman">Tetapan</h2>
+          <div class="set">
+            <div>
+              <h3>Peraturan agihan</h3>
+              <p class="nota">Terpakai pada semua peranti.</p>
+            </div>
+            <div class="kertas">
+              <label class="suis"
+                ><input type="checkbox" id="tPecah" /><span
+                  ><b>Satu masa satu guru sahaja</b>Sesi 60 minit dipecahkan kepada dua masa 30 minit. Guru yang sama tidak diberi dua masa berturut-turut dalam
+                  kelas yang sama. Jika dimatikan, seorang guru mengambil keseluruhan sesi.</span
+                ></label
+              >
+              <label class="suis"
+                ><input type="checkbox" id="tSebab" /><span
+                  ><b>Papar sebab tidak hadir dalam PDF</b>Matikan jika PDF ditampal di tempat umum atau dikongsi kepada semua guru.</span
+                ></label
+              >
+              <div class="borang">
+                <label>Had tugasan relief seorang guru sehari<input id="tHad" type="number" min="1" max="10" /></label
+                ><label>Subjek yang boleh dikendalikan rakan sahaja<input id="tPasangan" /></label
+                ><label>Kira beban mulai tarikh<input id="tMula" type="date" /></label><label>Nama sekolah<input id="tSekolah" /></label
+                ><label class="penuh"
+                  >Pautan Google Sheet untuk pemantauan (pilihan)<input id="tSheet" type="url" placeholder="https://docs.google.com/spreadsheets/..."
+                /></label>
+              </div>
+              <button id="simpanTetapan" class="utama" type="button">Simpan tetapan</button>
+            </div>
+          </div>
+
+          <div class="set">
+            <div>
+              <h3>Peranti dan data pusat</h3>
+              <p id="awanNota" class="nota"></p>
+            </div>
+            <div class="kertas">
+              <p>Nama peranti ini dalam log: <b id="awanPeranti"></b></p>
+              <p class="nota">Pautan pengaktifan membuka akses penuh kepada data. Hantar secara peribadi kepada pentadbir relief sahaja.</p>
+              <div class="aksi">
+                <button id="awanSalin" type="button">Salin pautan pengaktifan</button
+                ><a id="awanSheet" class="btn" target="_blank" rel="noopener" hidden>Buka Google Sheet</a
+                ><button id="awanKeluar" class="teks" type="button">Log keluar daripada peranti ini</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="set">
+            <div>
+              <h3>Jadual waktu</h3>
+              <p class="nota">Muat naik semula apabila jadual berubah.</p>
+            </div>
+            <div class="kertas">
+              <p>Sedang digunakan: <b id="sumber"></b></p>
+              <label class="fail"
+                >Muat naik jadual baharu (Excel dengan sheet Jadual Guru dan Jadual Kelas)<input type="file" id="import" accept=".xlsx"
+              /></label>
+            </div>
+          </div>
+
+          <div class="set">
+            <div>
+              <h3>Sandaran data</h3>
+              <p class="nota">Salinan tambahan bagi semua rekod dan tetapan.</p>
+            </div>
+            <div class="kertas">
+              <p id="tarikhSandaran"></p>
+              <div class="aksi"><button id="sandar" type="button">Muat turun sandaran</button></div>
+              <label class="fail">Pulihkan daripada sandaran<input type="file" id="pulih" accept=".json" /></label>
+            </div>
+          </div>
+
+          <div class="set">
+            <div>
+              <h3>Guru</h3>
+              <p class="nota">Buang tanda pada guru yang dikecualikan daripada relief.</p>
+            </div>
+            <div class="kertas">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Kod</th>
+                    <th>Nama</th>
+                    <th>Terima relief</th>
+                  </tr>
+                </thead>
+                <tbody id="guruSenarai"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="panduan" hidden>
+          <h2 class="tajukLaman">Panduan</h2>
+          <div class="kertas">
+            <details open>
+              <summary>Kegunaan harian</summary>
+              <ol>
+                <li>Pilih tarikh. Taip sebahagian nama guru dan pilih daripada senarai.</li>
+                <li>Semua kelas guru itu ditanda sebagai ditinggalkan. Tekan mana-mana kelas yang guru itu masih sempat ajar untuk mengecualikannya.</li>
+                <li>Tekan Jana relief.</li>
+                <li>Semak jadual. Tukar guru pada senarai jika perlu.</li>
+                <li>Tekan Simpan dan muat turun PDF. Beban guru direkod pada masa ini.</li>
+              </ol>
+              <ul>
+                <li>
+                  Cuti atau kursus beberapa hari: tukar tarikh Hingga pada nama guru. Guru itu akan tersenarai sendiri setiap hari hingga tarikh tersebut.
+                  Jadual tetap dijana dan disimpan setiap hari.
+                </li>
+                <li>Guru yang bermesyuarat atau bertugas khas: buka Guru hadir tetapi tidak boleh diganggu, pilih guru dan masa.</li>
+                <li>Selepas simpan, tekan Slip setiap guru untuk menghantar tugasan kepada guru masing-masing.</li>
+                <li>Tab Laporan memaparkan ketidakhadiran dan beban relief setiap bulan.</li>
+              </ul>
+            </details>
+            <details>
+              <summary>Cara guru dipilih</summary>
+              <ol>
+                <li>Guru mesti hadir, tiada kelas dan tiada relief lain pada masa itu.</li>
+                <li>Sesi yang paling sukar diisi didahulukan.</li>
+                <li>Guru dengan beban relief terkumpul paling rendah dipilih dahulu. Jika sama, guru yang paling kurang mengajar hari itu.</li>
+                <li>
+                  Jika Satu masa satu guru sahaja dihidupkan di Tetapan, setiap 30 minit ialah satu tugasan dan guru yang sama tidak mendapat dua masa
+                  bersambung dalam kelas yang sama. Masa sebelum dan selepas rehat tidak dikira bersambung.
+                </li>
+                <li>Guru yang tidak hadir untuk sebahagian hari tidak diberi relief pada hari itu.</li>
+              </ol>
+            </details>
+            <details>
+              <summary>Jika keadaan berubah</summary>
+              <ul>
+                <li>Pilih semula tarikh yang sama, tambah guru, kemudian tekan Jana relief. Agihan yang masih sah dikekalkan.</li>
+                <li>Tekan Simpan dan muat turun PDF sekali lagi untuk mengemas kini rekod.</li>
+              </ul>
+            </details>
+            <details>
+              <summary>Data pusat dan peranti</summary>
+              <ul>
+                <li>
+                  Bulatan hijau bermaksud data sudah sampai ke Google Sheet. Bulatan merah bermaksud tiada sambungan. Perubahan disimpan dalam peranti dan
+                  dihantar apabila talian pulih.
+                </li>
+                <li>Peranti lain menerima perubahan dalam kira-kira 30 saat. Sistem juga menyemak data pusat setiap kali Jana relief ditekan.</li>
+                <li>Jika dua peranti mengubah tarikh yang sama, sistem bertanya versi mana yang hendak digunakan.</li>
+                <li>Peranti baharu: Tetapan, Salin pautan pengaktifan, kemudian buka pautan itu pada peranti tersebut.</li>
+                <li>Komputer yang dikongsi: tekan Log keluar daripada peranti ini selepas selesai.</li>
+                <li>Google Sheet adalah untuk dipantau. Buat pembetulan dalam sistem, bukan pada sheet.</li>
+              </ul>
+            </details>
+            <details>
+              <summary>Penyelenggaraan dan serah tugas</summary>
+              <ul>
+                <li>Bertukar penyelia: aktifkan peranti penyelia baharu dan kongsi Google Sheet dengannya. Kemudian log keluar daripada peranti lama.</li>
+                <li>
+                  Kod akses terdedah atau peranti hilang: tukar KUNCI dalam Apps Script, kemudian Deploy, Manage deployments, Edit, New version. Semua peranti
+                  perlu diaktifkan semula dengan kod baharu.
+                </li>
+                <li>Pemilik Google Sheet mesti akaun sekolah yang aktif, kerana pelayan berjalan menggunakan akaun itu.</li>
+                <li>Jadual berubah: muat naik Excel baharu dalam format yang sama. Kod guru mesti kekal supaya rekod lama sepadan.</li>
+                <li>Sesi baharu: muat naik jadual baharu dan tukar Kira beban mulai tarikh.</li>
+                <li>Muat turun sandaran sebulan sekali.</li>
+              </ul>
+            </details>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="slipKotak" aria-labelledby="slipTajuk">
+      <div class="atas">
+        <h3 id="slipTajuk">Slip setiap guru</h3>
+        <button id="slipTutup" type="button">Tutup</button>
+      </div>
+      <p id="slipNota" class="merah"></p>
+      <ul id="slipSenarai"></ul>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script src="script.js"></script>
+  </body>
+</html>
