@@ -1,4 +1,4 @@
-/* SISTEM GURU RELIEF, SK Taman Bukit Maluri
+/* SISTEM EZRELIEF, SK Taman Bukit Maluri
    Bahagian 1: Enjin agihan. Bahagian 2: Aplikasi. Bahagian 3: Data pusat dan log masuk. Bahagian 4: Slip dan laporan.
    Fail ini umum. Jangan masukkan nama guru, jadual, pautan pelayan atau kod akses di sini. */
 'use strict';

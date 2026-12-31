@@ -1,4 +1,4 @@
-# Sistem Guru Relief
+# Sistem EZRelief
 
 Sistem agihan guru relief SK Taman Bukit Maluri. Laman statik (HTML, CSS, JavaScript) dengan data pusat di Google Sheet melalui Apps Script.
 

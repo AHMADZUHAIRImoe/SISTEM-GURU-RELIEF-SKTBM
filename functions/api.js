@@ -1,5 +1,5 @@
 /**
- * SISTEM GURU RELIEF - PINTU MASUK (Cloudflare Pages Functions, alamat /api)
+ * SISTEM EZRELIEF - PINTU MASUK (Cloudflare Pages Functions, alamat /api)
  * Menyemak ID dan kata laluan, kemudian memajukan permintaan ke Apps Script.
  * Semua nilai rahsia disimpan di Cloudflare: Settings > Variables and Secrets. JANGAN tulis nilainya di sini.
  *   LOGIN_ID          ID pengguna
