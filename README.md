@@ -55,3 +55,9 @@ Cara sandaran: "Guna kod akses" di halaman log masuk, dengan pautan `/exec` dan 
 - **Kod laman berubah:** ganti fail di GitHub, kemudian tekan Ctrl+F5 pada peranti.
 - **Kod akses terdedah:** tukar `KUNCI` dalam Apps Script, kemudian Deploy > Manage deployments > Edit > New version. Tukar juga `RELIEF_KUNCI` di Cloudflare dan terbitkan semula.
 - **Pustaka PDF dan Excel** dimuatkan dari jsDelivr atau unpkg dengan semakan sha384. Jika versi ditukar, cap sha384 dalam `script.js` mesti ditukar juga.
+
+## Versi
+
+**v1.0 (31 Disember 2026).** Versi stabil pertama: agihan relief automatik, data pusat Google Sheet, log masuk ID dan kata laluan, PDF, slip guru, laporan bulanan, 8 sebab tidak hadir dan tema jalur biru.
+
+Untuk kembali kepada kod versi ini: tag `v1.0` di GitHub. Tag menyimpan kod sahaja. Data berada di Google Sheet, jadi buat sandaran di Tetapan > Sandaran data.
