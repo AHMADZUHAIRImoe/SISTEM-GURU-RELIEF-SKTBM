@@ -8,6 +8,7 @@ Sistem agihan guru relief SK Taman Bukit Maluri. Laman statik (HTML, CSS, JavaSc
 |---|---|
 | `index.html` | Struktur halaman dan panduan pengguna |
 | `style.css` | Warna (senarai di bahagian atas fail), susun atur dan paparan telefon |
+| `anjal.js` | Enjin jadual anjal: had kebajikan, beku tahun dan giliran guru |
 | `script.js` | Enjin agihan, aplikasi, segerak data, log masuk, slip dan laporan |
 | `functions/api.js` | Log masuk ID dan kata laluan, dan laluan ke Google Sheet (Cloudflare Pages Functions) |
 | `logo.png` | Lencana sekolah (paparan dan PDF) |
@@ -58,6 +59,12 @@ Cara sandaran: "Guna kod akses" di halaman log masuk, dengan pautan `/exec` dan 
 
 ## Versi
 
+**v1.1 (31 Disember 2026).** Tambah Mod Jadual Anjal, dimatikan pada asalnya (Tetapan > Benarkan Mod Jadual Anjal). Urutan: relief dalam had 4 jam sehari dan 2 jam tanpa henti; beku Tahun 1 hingga 5 berperingkat; beku Tahun 6; Tahun 1 menutup 2 kelas sebagai langkah terakhir. Kebenaran GB atau PK dicatat.
+
 **v1.0 (31 Disember 2026).** Versi stabil pertama: agihan relief automatik, data pusat Google Sheet, log masuk ID dan kata laluan, PDF, slip guru, laporan bulanan, 8 sebab tidak hadir dan tema jalur biru.
 
 Untuk kembali kepada kod versi ini: cawangan `versi-1.0` di GitHub (jangan ubah cawangan itu). Cawangan ini menyimpan kod sahaja. Data berada di Google Sheet, jadi buat sandaran di Tetapan > Sandaran data.
+
+### Undur dari v1.1 ke v1.0
+
+Cloudflare > Workers & Pages > `guru-relief-sktbm` > Deployments > pilih terbitan `1a9ad10` > Rollback to this deployment. Kemudian kembalikan kod cawangan `main` supaya terbitan seterusnya tidak membawa v1.1 semula. Rekod tidak hilang, tetapi v1.0 tidak memahami hari anjal: jangan simpan semula tarikh itu, dan beban guru pada hari itu dikira lebih tinggi.
