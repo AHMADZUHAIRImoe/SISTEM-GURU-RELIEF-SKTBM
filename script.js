@@ -380,6 +380,7 @@ function opsyenAnjal(dari = 0) {
     sekat: sekatAktif(P.tarikh),
     jam: (t.hadJam || 4) * 60,
     terus: (t.hadTerus || 2) * 60,
+    tutup4: t.tutup4 || 2,
     giliran,
     dari: r ? dari : 0,
     lama: r && dari ? { fasa: r.anjal?.fasa || [{ dari: 0, beku: [] }], pecahan: r.anjal?.pecahan || {}, tugasan: r.tugasan } : null,
@@ -864,6 +865,7 @@ function paparTetapan() {
   $('#anjalHad').hidden = !t.anjal;
   $('#tJam').value = t.hadJam || 4;
   $('#tTerus').value = t.hadTerus || 2;
+  $('#tTutup').value = t.tutup4 || 2;
   $('#sumber').textContent = `${S.data.sumber}: ${S.data.guru.length} guru, ${S.data.sesi.length} sesi mengajar`;
   $('#tarikhSandaran').textContent = S.sandaran ? 'Sandaran terakhir: ' + tk(S.sandaran) : 'Belum pernah dibuat sandaran.';
   $('#guruSenarai').innerHTML = S.data.guru
@@ -1169,7 +1171,7 @@ $('#simpanTetapan').onclick = () => {
       .filter(Boolean),
     pecah: $('#tPecah').checked,
     sebabPDF: $('#tSebab').checked,
-    ...($('#tAnjal').checked || S.tetapan.hadJam ? { anjal: $('#tAnjal').checked, hadJam: jam, hadTerus: terus } : {}),
+    ...($('#tAnjal').checked || S.tetapan.hadJam ? { anjal: $('#tAnjal').checked, hadJam: jam, hadTerus: terus, tutup4: +$('#tTutup').value } : {}),
     sheet: sh,
   };
   const ok = tanda('TETAPAN');

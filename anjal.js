@@ -38,11 +38,13 @@ const Anjal = (() => {
   const kelasTahun = (data, y) =>
     [...new Set(data.sesi.filter((s) => tahun(s.kelas) === y).flatMap((s) => Enjin.set(s.kelas)))].sort();
   /* kelas yang dipecah digilirkan mengikut bilangan kali tahun itu pernah dibekukan */
-  function pecahKelas(data, y, n = 0) {
+  function pecahKelas(data, y, n = 0, tutup4 = 2) {
     const K = kelasTahun(data, y);
     if (K.length < 2) return { asal: '', ke: K };
-    const asal = K[(K.length - 1 + n) % K.length];
-    return { asal, ke: K.filter((k) => k !== asal) };
+    // tahun yang ada 4 kelas menutup 2 kelas (boleh diubah di Tetapan); tahun lain menutup 1 kelas sahaja
+    const m = K.length >= 4 ? tutup4 : 1,
+      tutup = Array.from({ length: m }, (_, i) => K[(K.length - m + n * m + i) % K.length]).sort();
+    return { asal: tutup.join(' dan '), ke: K.filter((k) => !tutup.includes(k)) };
   }
   /* waktu loceng satu tahun pada hari itu */
   function loceng(semua, y) {
@@ -79,7 +81,7 @@ const Anjal = (() => {
         if (t.status === 'BELUM') kumpul.push([t]);
       });
     for (const y of beku) {
-      const p = (pecahan[y] = (lama.pecahan || {})[y] || pecahKelas(o.data, y, (o.giliran || {})[y] || 0)),
+      const p = (pecahan[y] = (lama.pecahan || {})[y] || pecahKelas(o.data, y, (o.giliran || {})[y] || 0, o.tutup4)),
         L = loceng(semua, y).filter((s) => s.mula >= dari);
       for (const k of p.ke) {
         const slot = L.map((s) => ({
