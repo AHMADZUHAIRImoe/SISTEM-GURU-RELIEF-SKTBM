@@ -1,6 +1,18 @@
 /* SISTEM EZRELIEF, SK Taman Bukit Maluri
    Bahagian 1: Enjin agihan. Bahagian 2: Aplikasi. Bahagian 3: Data pusat dan log masuk. Bahagian 4: Slip dan laporan.
    Fail ini umum. Jangan masukkan nama guru, jadual, pautan pelayan atau kod akses di sini. */
+
+/* Pautan lama di GitHub Pages: log masuk ID tidak wujud di sana, jadi beralih ke laman rasmi.
+   Peranti lama yang masih ada perubahan belum dihantar dibiarkan menghantarnya dahulu. */
+const LAMAN_RASMI = 'https://guru-relief-sktbm.pages.dev/';
+if (location.hostname === 'ahmadzuhairimoe.github.io') {
+  let baki = 0;
+  try {
+    baki = Object.keys(JSON.parse(localStorage.getItem('relief_sktbm_v1')).awan.tertunda || {}).length;
+  } catch (e) {}
+  if (!baki) location.replace(LAMAN_RASMI + location.hash);
+}
+
 'use strict';
 /* ENJIN AGIHAN: fungsi tulen, tiada kaitan dengan paparan. Masa dalam minit (7.35 = 455). */
 const Enjin = (() => {

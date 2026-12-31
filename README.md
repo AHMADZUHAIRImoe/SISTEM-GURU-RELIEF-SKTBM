@@ -29,6 +29,8 @@ Semua data dimuatkan daripada Google Sheet hanya selepas peranti diaktifkan.
 
 Alamat: https://guru-relief-sktbm.pages.dev
 
+Pautan lama `ahmadzuhairimoe.github.io/SISTEM-GURU-RELIEF-SKTBM` beralih sendiri ke alamat ini. Log masuk ID tidak berfungsi di GitHub Pages.
+
 Laman dihoskan di Cloudflare Pages (projek `guru-relief-sktbm`) dan bersambung dengan repositori ini. Setiap perubahan pada cabang `main` diterbitkan secara automatik.
 
 Tetapan jika perlu disambung semula: Framework None, Build command kosong, Output directory `/`, cabang `main`.
