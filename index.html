@@ -263,6 +263,7 @@
               <label class="fail"
                 >Muat naik jadual baharu (Excel dengan sheet Jadual Guru dan Jadual Kelas)<input type="file" id="import" accept=".xlsx"
               /></label>
+              <div id="semakImport" hidden></div>
             </div>
           </div>
 
@@ -353,6 +354,17 @@
                 <li>Guru yang balik awal: tambah guru itu, tekan Jana relief, kemudian isi Susun semula mulai pukul. Slot sebelum masa itu kekal seperti dalam rekod yang disimpan.</li>
                 <li>Hanya masa mengajar yang melebihi jadual asal guru dikira sebagai beban relief.</li>
                 <li>Nama murid tidak disimpan. Guru kelas menguruskan senarai pecahan murid.</li>
+              </ul>
+            </details>
+            <details>
+              <summary>Jika guru berpindah masuk atau keluar</summary>
+              <ul>
+                <li>Buat semua perubahan di Tetapan. Jangan ubah tab DATA SISTEM dalam Google Sheet kerana peranti tidak membacanya.</li>
+                <li>Jadual baharu sudah siap: muat naik Excel di Tetapan. Semak senarai guru masuk, guru keluar dan kelas tanpa guru, kemudian tekan Ganti jadual.</li>
+                <li>Guru keluar tetapi jadual baharu belum siap: tandakan guru itu tidak hadir dan tetapkan Hingga sampai jadual baharu berkuat kuasa.</li>
+                <li>Guru baharu yang mengambil alih jadual: gunakan kod baharu dalam Excel. Jika kod lama dikekalkan, beban relief guru lama diwarisi.</li>
+                <li>Guru tanpa jadual, contohnya guru pemulihan: tambah di Tetapan, bahagian Guru. Nama beliau kekal apabila Excel baharu dimuat naik.</li>
+                <li>Hari anjal: tanda Sertakan guru tanpa jadual supaya beliau dikira pada tarikh itu sahaja.</li>
               </ul>
             </details>
             <details>

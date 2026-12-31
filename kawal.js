@@ -1,5 +1,5 @@
 /* PENGAWAL RALAT: dimuatkan paling awal. Jika sistem gagal, tunjukkan ralat dan lokasinya, bukan halaman yang tidak bertindak balas. */
-const VERSI = '1.1.3';
+const VERSI = '1.2';
 (() => {
   const papar = (mesej, lokasi) => {
     if (document.getElementById('ralatSistem')) return;

@@ -1221,3 +1221,25 @@ dialog::backdrop {
 #gTambah {
   margin-top: 12px;
 }
+
+/* Semakan sebelum ganti jadual */
+#semakImport {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border: 2px solid var(--kuning);
+  border-radius: 10px;
+  background: #fff;
+}
+#semakImport[hidden] {
+  display: none;
+}
+#semakImport h4 {
+  margin: 0 0 6px;
+}
+#semakImport details {
+  margin: 8px 0;
+}
+#semakImport ul {
+  margin: 6px 0;
+  padding-left: 20px;
+}

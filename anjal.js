@@ -5,6 +5,7 @@ const Anjal = (() => {
   const HAD_BEKU = 4; // lebih daripada ini, semua tahun selain tahun akhir dibekukan serentak
   const tahun = (k) => (/^(\d)\s/.exec(k) || [])[1] || '';
   const tindih = (a, b) => a.mula < b.tamat && a.tamat > b.mula;
+  const terima = (o, g) => g.terima || (o.khas && g.khas); // o.khas: guru tanpa jadual disertakan pada tarikh ini
   const minit = (L) => L.reduce((n, s) => n + s.tamat - s.mula, 0);
   const bekuPada = (fasa, m) => (fasa.filter((f) => f.dari <= m).pop() || { beku: [] }).beku;
   const dibekukan = (fasa, s) => bekuPada(fasa, s.mula).includes(tahun(s.kelas));
@@ -67,8 +68,8 @@ const Anjal = (() => {
       fasa = [...lama.fasa.filter((f) => f.dari < dari), { dari, beku }],
       { ab, semua } = hariItu(o),
       ada = new Set(o.data.sesi.map((s) => s.kod)),
-      layak = o.data.guru.filter((g) => g.aktif && g.terima && (ada.has(g.kod) || g.khas) && !ab.has(g.kod)).map((g) => g.kod),
-      simpanan = o.data.guru.filter((g) => g.aktif && g.khas && !g.terima && !ab.has(g.kod)).map((g) => g.kod),
+      layak = o.data.guru.filter((g) => g.aktif && terima(o, g) && (ada.has(g.kod) || g.khas) && !ab.has(g.kod)).map((g) => g.kod),
+      simpanan = o.data.guru.filter((g) => g.aktif && g.khas && !terima(o, g) && !ab.has(g.kod)).map((g) => g.kod),
       sekat = o.sekat || [],
       sj = o.sejarah || {},
       pecahan = {};
@@ -310,7 +311,7 @@ const Anjal = (() => {
     const R = biasa(o, fasa),
       ab = new Set(o.absen.map((a) => a.kod)),
       sekat = o.sekat || [],
-      L = o.data.guru.filter((g) => g.aktif && g.terima && !ab.has(g.kod)).map((g) => g.kod);
+      L = o.data.guru.filter((g) => g.aktif && terima(o, g) && !ab.has(g.kod)).map((g) => g.kod);
     T.forEach((t) => {
       t.calon = L.filter((k) => ![...R, ...sekat].some((s) => s.kod === k && tindih(s, t)));
       if (t.relief && !t.calon.includes(t.relief)) t.calon.push(t.relief);

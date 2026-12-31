@@ -363,7 +363,7 @@ function muatTarikh(t) {
       P.disimpan = true;
     } else {
       kira(!!r.pecah, true);
-      const c = (L) => JSON.stringify(L.map((x) => [x.id, x.tamat, x.relief || null]));
+      const c = (L) => L.map((x) => JSON.stringify([x.id, x.tamat, x.relief || null])).sort().join(); // susunan baris tidak penting
       P.disimpan = c(P.T) === c(r.tugasan);
     }
   }
@@ -428,6 +428,7 @@ function opsyenAnjal(dari = 0) {
     jam: (t.hadJam || 4) * 60,
     terus: (t.hadTerus || 2) * 60,
     tutup4: P.anjal?.tutup4,
+    khas: P.anjal ? !!P.anjal.khas : !!P.khas, // guru tanpa jadual dikira pada tarikh ini sahaja
     giliran,
     dari: r ? dari : 0,
     lama: r && dari ? { fasa: r.anjal?.fasa || [{ dari: 0, beku: [] }], pecahan: r.anjal?.pecahan || {}, tugasan: r.tugasan } : null,
@@ -452,10 +453,17 @@ function kiraAnjal() {
   }
   const k = Anjal.susun(opsyenAnjal(), []); // kekalkan agihan terdahulu yang masih sah
   P.T = k.belum ? r.T : k.T;
+  // tanpa pembekuan, tugasan guru tanpa jadual ditanda manual supaya kekal apabila rekod dibuka semula
+  if (P.khas) {
+    const K = new Set(guruKhas());
+    P.T.forEach((t) => K.has(t.relief) && (t.manual = true));
+  }
   P.pecah = true;
   return true;
 }
 const manualSahaja = () => Object.fromEntries(Object.entries(P.tetap).filter(([, v]) => v.manual));
+/* guru tanpa jadual yang tidak ditanda Terima relief dan hadir pada tarikh ini */
+const guruKhas = () => S.data.guru.filter((g) => g.khas && g.aktif && !g.terima && !P.absen.some((a) => a.kod === g.kod)).map((g) => g.kod);
 const bekuKini = () => (P.anjal ? P.anjal.fasa[P.anjal.fasa.length - 1].beku : []);
 const teksBeku = (L) => (L.length === Anjal.senaraiTahun(S.data).length ? 'semua tahun' : 'Tahun ' + L.join(', ').replace(/, (\d)$/, ' dan $1'));
 const senaraiPecah = (pecahan, L) =>
@@ -490,13 +498,14 @@ function paparAnjal() {
     e.innerHTML = `<h4>Jadual anjal: ${esc(teksBeku(b))} dibekukan</h4>
       ${n ? `<p class="merah"><b>Guru tidak mencukupi.</b> ${n} slot tidak dapat diisi tanpa melepasi had mengajar. GB perlu memutuskan tindakan seterusnya.</p>` : ''}
       <ul>${senaraiPecah(A.pecahan, b)}</ul>${amaranPadat(A.pecahan, b)}
-      <p class="nota">Kebenaran: ${esc(A.lulus.oleh)}, ${esc(A.lulus.nama)}, ${esc(tk(A.lulus.pada.slice(0, 10)))}${A.lulus.sebab ? '. ' + esc(A.lulus.sebab) : ''}</p>
+      <p class="nota">Kebenaran: ${esc(A.lulus.oleh)}, ${esc(A.lulus.nama)}, ${esc(tk(A.lulus.pada.slice(0, 10)))}${A.lulus.sebab ? '. ' + esc(A.lulus.sebab) : ''}</p>${A.khas ? `<p class="nota">Guru tanpa jadual disertakan: ${guruKhas().map((k) => esc(nama(k))).join(', ')}</p>` : ''}
       <div class="aksi">${S.rekod[P.tarikh] ? `<label>Susun semula mulai pukul<input type="time" id="aDari" value="${masaInput(A.dari)}"></label>` : ''}<button type="button" class="teks" data-anjal="batal">Kembali kepada relief biasa</button></div>`;
   } else if (C)
     e.innerHTML = `<h4>Guru tidak mencukupi untuk relief biasa</h4>
       <p>Relief biasa meninggalkan ${C.kosong} slot kosong dan ${C.lebih} guru melebihi had mengajar. Cadangan: bekukan <b>${esc(teksBeku(C.beku))}</b> pada hari ini.</p>
       ${C.belum ? `<p class="merah"><b>Amaran:</b> ${C.belum} slot masih kosong walaupun jadual anjal digunakan. GB perlu memutuskan tindakan seterusnya.</p>` : ''}
       <ul>${senaraiPecah(C.pecahan, C.beku)}</ul>${amaranPadat(C.pecahan, C.beku)}
+      ${guruKhas().length ? `<label class="suis"><input type="checkbox" id="aKhas" ${P.khas ? 'checked' : ''}><span><b>Sertakan guru tanpa jadual</b>${guruKhas().map((k) => esc(nama(k))).join(', ')} dikira pada tarikh ini sahaja. Pastikan kelas beliau ditangguhkan.</span></label>` : ''}
       <div class="borang"><label>Kebenaran diberi oleh<select id="aOleh"><option value="">Pilih</option><option>Guru Besar</option><option>PK Pentadbiran</option><option>PK HEM</option><option>PK Kokurikulum</option></select></label>
       <label>Nama<input id="aNama" maxlength="80"></label><label>Catatan (pilihan)<input id="aSebab" maxlength="120"></label>${S.rekod[P.tarikh] ? '<label>Mula pada pukul (kosongkan jika sepanjang hari)<input type="time" id="aMula"></label>' : ''}</div>
       <p id="aRalat" class="merah" role="alert"></p>
@@ -696,7 +705,7 @@ function guruSimpanan(t) {
     tindih = (a) => a.mula < t.tamat && a.tamat > t.mula,
     sekat = sekatAktif(P.tarikh);
   return S.data.guru
-    .filter((g) => g.khas && g.aktif && !g.terima && !tiada.has(g.kod))
+    .filter((g) => g.khas && g.aktif && !g.terima && !tiada.has(g.kod) && !t.calon?.includes(g.kod))
     .map((g) => g.kod)
     .filter(
       (k) =>
@@ -1168,7 +1177,7 @@ $('#anjalKotak').onclick = (e) => {
     if (!oleh || !n) return ($('#aRalat').textContent = 'Pilih pemberi kebenaran dan isi namanya.');
     const dari = minitMasa($('#aMula')?.value);
     P.tetap = manualSahaja();
-    P.anjal = { lulusBeku: dari ? [] : P.cadang.beku, tutup4: dari ? 1 : P.cadang.tutup4, lulus: { oleh, nama: n, sebab: $('#aSebab').value.trim(), pada: new Date().toISOString() }, dari };
+    P.anjal = { lulusBeku: dari ? [] : P.cadang.beku, tutup4: dari ? 1 : P.cadang.tutup4, khas: !!P.khas, lulus: { oleh, nama: n, sebab: $('#aSebab').value.trim(), pada: new Date().toISOString() }, dari };
     kira();
     paparHasil();
     toast('Jadual anjal disusun. Semak, kemudian simpan.');
@@ -1181,6 +1190,13 @@ $('#anjalKotak').onclick = (e) => {
   }
 };
 $('#anjalKotak').onchange = (e) => {
+  if (e.target.id === 'aKhas') {
+    P.khas = e.target.checked;
+    kira();
+    paparHasil();
+    if (!P.cadang) toast('Relief biasa sudah mencukupi dengan guru tanpa jadual. Jadual anjal tidak diperlukan.');
+    return;
+  }
   if (e.target.id !== 'aDari' || !P.anjal) return;
   P.anjal.dari = minitMasa(e.target.value);
   kira();
@@ -1342,6 +1358,70 @@ $('#pulih').onchange = async (e) => {
     toast('Fail ini bukan sandaran yang sah.', 1);
   }
 };
+/* Bandingkan jadual semasa dengan jadual baharu. Tiada apa-apa diubah di sini. */
+function semakJadual(lama, baharu) {
+  const aktif = lama.guru.filter((g) => g.aktif && !g.khas),
+    L = new Map(lama.guru.map((g) => [g.kod, g])),
+    B = new Map(baharu.guru.map((g) => [g.kod, g])),
+    waktu = (d, k) => d.sesi.filter((s) => s.kod === k).reduce((n, s) => n + (s.tamat - s.mula) / 30, 0),
+    cap = (d, k) => d.sesi.filter((s) => s.kod === k).map((s) => [s.hari, s.mula, s.tamat, s.kelas, s.subj].join()).sort().join('|'),
+    keluar = aktif.filter((g) => !B.has(g.kod)),
+    masuk = baharu.guru.filter((g) => !L.has(g.kod) || !L.get(g.kod).aktif),
+    kod = masuk.flatMap((b) => keluar.filter((k) => k.nama === b.nama).map((k) => `${b.nama}: ${k.kod} menjadi ${b.kod}`)),
+    nama2 = baharu.guru.filter((g) => L.has(g.kod) && L.get(g.kod).aktif && L.get(g.kod).nama !== g.nama).map((g) => `${g.kod}: ${L.get(g.kod).nama} menjadi ${g.nama}`),
+    ubah = baharu.guru
+      .filter((g) => L.has(g.kod) && !masuk.includes(g) && cap(lama, g.kod) !== cap(baharu, g.kod))
+      .map((g) => {
+        const [x, y] = [waktu(lama, g.kod), waktu(baharu, g.kod)];
+        return `${g.nama}: ${x === y ? 'susunan, kelas atau subjek berubah' : `${x} kepada ${y} waktu`}`;
+      }),
+    tiadaWaktu = baharu.guru.filter((g) => !waktu(baharu, g.kod)).map((g) => g.nama);
+  // kelas tanpa guru: kelas lain dalam tahun yang sama ada guru pada waktu itu
+  const kelas = (d) => [...new Set(d.sesi.flatMap((s) => Enjin.set(s.kelas)))].filter((k) => /^\d/.test(k)).sort(),
+    K = kelas(baharu),
+    hilang = kelas(lama).filter((k) => !K.includes(k)),
+    kosong = [];
+  for (const h of ['ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT']) {
+    const P = baharu.sesi.filter((s) => s.hari === h).flatMap(Enjin.pecahSesi);
+    for (const k of K) {
+      const ada = P.filter((s) => Enjin.set(s.kelas).includes(k)),
+        slot = [...new Map(P.filter((s) => s.kelas[0] === k[0] && /^\d/.test(s.kelas)).map((s) => [s.mula + '-' + s.tamat, s])).values()].sort((a, b) => a.mula - b.mula),
+        G = [];
+      for (const s of slot)
+        if (!ada.some((a) => a.mula < s.tamat && a.tamat > s.mula)) {
+          const p = G[G.length - 1];
+          if (p && s.mula <= p.tamat) p.tamat = Math.max(p.tamat, s.tamat);
+          else G.push({ mula: s.mula, tamat: s.tamat });
+        }
+      G.forEach((g) => kosong.push(`${k}, ${kapital(h)} ${lbl(g)}`));
+    }
+  }
+  return { masuk: masuk.map((g) => `${g.nama} (${g.kod})`), keluar: keluar.map((g) => `${g.nama} (${g.kod})`), kod, nama: nama2, ubah, tiadaWaktu, hilang, kosong };
+}
+let jadualBaharu = null;
+function paparSemakan() {
+  const e = $('#semakImport');
+  e.hidden = !jadualBaharu;
+  if (!jadualBaharu) return (e.innerHTML = '');
+  const { d, fail, r } = jadualBaharu,
+    senarai = (t, L, amaran, nota) =>
+      L.length
+        ? `<details ${amaran || L.length <= 6 ? 'open' : ''}><summary class="${amaran ? 'merah' : ''}">${t}: ${L.length}</summary><ul>${L.slice(0, 60).map((x) => `<li>${esc(x)}</li>`).join('')}${L.length > 60 ? `<li>dan ${L.length - 60} lagi</li>` : ''}</ul>${nota ? `<p class="nota">${nota}</p>` : ''}</details>`
+        : '',
+    isi =
+      senarai('Kelas tanpa guru', r.kosong, 1, 'Kelas lain dalam tahun yang sama ada guru pada waktu ini. Semak jadual dalam Excel.') +
+      senarai('Kelas yang hilang', r.hilang, 1) +
+      senarai('Kod bertukar bagi nama yang sama', r.kod, 1, 'Jika orang yang sama, kekalkan kod lama dalam Excel supaya beban relief beliau tidak bermula semula.') +
+      senarai('Guru keluar', r.keluar, 1, 'Jika guru masih bertugas, nama beliau tertinggal dalam Excel.') +
+      senarai('Guru masuk', r.masuk, 0, 'Guru baharu terus menerima relief. Buang tanda di senarai Guru jika perlu.') +
+      senarai('Nama berubah bagi kod yang sama', r.nama, 1, 'Jika orang berbeza, gunakan kod baharu supaya beban relief tidak diwarisi.') +
+      senarai('Guru tanpa waktu mengajar', r.tiadaWaktu, 1) +
+      senarai('Waktu mengajar berubah', r.ubah, 0);
+  e.innerHTML = `<h4>Semak sebelum ganti jadual</h4><p>${esc(fail)}: ${d.guru.length} guru, ${d.sesi.length} sesi. Jadual semasa: ${S.data.guru.filter((g) => g.aktif && !g.khas).length} guru, ${S.data.sesi.length} sesi.</p>
+    ${isi || '<p class="ok">Tiada perbezaan dengan jadual semasa.</p>'}
+    <p class="nota">Jadual belum diganti. Buat sandaran dahulu jika perlu.</p>
+    <div class="aksi"><button type="button" class="utama" id="importYa">Ganti jadual</button><button type="button" id="importTidak">Batal</button></div>`;
+}
 $('#import').onchange = async (e) => {
   const f = e.target.files[0];
   e.target.value = '';
@@ -1349,33 +1429,48 @@ $('#import').onchange = async (e) => {
   try {
     await pustaka('excel');
     const d = Enjin.import(XLSX, XLSX.read(await f.arrayBuffer()));
-    if (!confirm(`Fail mengandungi ${d.guru.length} guru dan ${d.sesi.length} sesi. Gantikan jadual semasa?`)) return;
-    const lama = new Map(S.data.guru.map((g) => [g.kod, g])),
-      baruK = new Set(d.guru.map((g) => g.kod));
-    d.guru.forEach((g) => {
-      const l = lama.get(g.kod);
-      if (l) g.terima = l.terima;
-    });
-    const pernah = new Set(
-      Object.values(S.rekod).flatMap((r) => [...r.absen.map((a) => a.kod), ...r.tugasan.flatMap((t) => [t.kod, t.relief])]),
-    );
-    S.data = {
-      versi: 'import',
-      sumber: f.name,
-      guru: [
-        ...d.guru,
-        // guru tanpa jadual dikekalkan kerana mereka memang tiada dalam fail Excel
-        ...S.data.guru.filter((g) => !baruK.has(g.kod) && (g.khas || pernah.has(g.kod))).map((g) => (g.khas ? g : { ...g, aktif: false })),
-      ],
-      sesi: d.sesi,
-    };
-    tanda('JADUAL');
-    muatTarikh(P.tarikh);
-    paparTetapan();
-    toast('Jadual waktu baharu dimuatkan.');
+    jadualBaharu = { d, fail: f.name, r: semakJadual(S.data, d) };
+    paparSemakan();
+    $('#semakImport').scrollIntoView({ block: 'start' });
   } catch (x) {
+    jadualBaharu = null;
+    paparSemakan();
     toast('Jadual tidak dimuatkan. ' + (x.message || ''), 1);
   }
+};
+$('#semakImport').onclick = (e) => {
+  if (e.target.id === 'importTidak') {
+    jadualBaharu = null;
+    paparSemakan();
+    toast('Dibatalkan. Jadual semasa dikekalkan.');
+  }
+  if (e.target.id !== 'importYa' || !jadualBaharu) return;
+  const { d, fail } = jadualBaharu,
+    lama = new Map(S.data.guru.map((g) => [g.kod, g])),
+    baruK = new Set(d.guru.map((g) => g.kod));
+  d.guru.forEach((g) => {
+    const l = lama.get(g.kod);
+    if (l) g.terima = l.terima;
+  });
+  const pernah = new Set(
+    Object.values(S.rekod).flatMap((r) => [...r.absen.map((a) => a.kod), ...r.tugasan.flatMap((t) => [t.kod, t.relief])]),
+  );
+  S.data = {
+    versi: 'import',
+    sumber: fail,
+    guru: [
+      ...d.guru,
+      // guru tanpa jadual dikekalkan kerana mereka memang tiada dalam fail Excel
+      ...S.data.guru.filter((g) => !baruK.has(g.kod) && (g.khas || pernah.has(g.kod))).map((g) => (g.khas ? g : { ...g, aktif: false })),
+    ],
+    sesi: d.sesi,
+  };
+  jadualBaharu = null;
+  tanda('JADUAL');
+  muatTarikh(P.tarikh);
+  paparSemakan();
+  paparTetapan();
+  toast('Jadual waktu baharu dimuatkan.');
 };
 $('#amaranSimpan').hidden = simpanOK;
 

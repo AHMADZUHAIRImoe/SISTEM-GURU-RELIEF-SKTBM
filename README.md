@@ -60,11 +60,24 @@ Cara sandaran: "Guna kod akses" di halaman log masuk, dengan pautan `/exec` dan 
 - **Kod akses terdedah:** tukar `KUNCI` dalam Apps Script, kemudian Deploy > Manage deployments > Edit > New version. Tukar juga `RELIEF_KUNCI` di Cloudflare dan terbitkan semula.
 - **Pustaka PDF dan Excel** dimuatkan dari jsDelivr atau unpkg dengan semakan sha384. Jika versi ditukar, cap sha384 dalam `script.js` mesti ditukar juga.
 
+## Pertukaran guru
+
+Buat dalam laman (Tetapan), bukan dalam Google Sheet. Peranti hanya membaca baris DATA SISTEM yang nombor versinya meningkat, jadi suntingan terus tidak dibaca.
+
+| Keadaan | Tindakan |
+|---|---|
+| Jadual baharu siap | Muat naik Excel, semak senarai perbezaan, tekan Ganti jadual |
+| Guru keluar, jadual belum siap | Tandakan tidak hadir, tetapkan Hingga |
+| Guru baharu mengambil alih jadual | Kod baharu dalam Excel |
+| Guru tanpa jadual (pemulihan) | Tetapan > Guru > Tambah guru tanpa jadual |
+
 ## Versi
 
 **v1.1 (31 Disember 2026).** Tambah Mod Jadual Anjal, dimatikan pada asalnya (Tetapan > Benarkan Mod Jadual Anjal). Urutan: relief dalam had 4 jam sehari dan 2 jam tanpa henti; beku Tahun 1 hingga 5 berperingkat; beku Tahun 6; Tahun 1 menutup 2 kelas sebagai langkah terakhir. Kebenaran GB atau PK dicatat.
 
-**v1.1.3 (1 Januari 2027).** Guru tanpa jadual (contohnya pemulihan) boleh ditambah di Tetapan > Guru. Tidak ditanda: tidak diagihkan automatik, tetapi boleh dipilih secara manual. Kekal apabila jadual Excel baharu dimuat naik.
+**v1.2 (1 Januari 2027).** Guru tanpa jadual boleh disertakan dalam jadual anjal pada tarikh tertentu. Semakan sebelum ganti jadual: guru masuk dan keluar, kod bertukar, perubahan waktu, kelas tanpa guru. Label Belum disimpan tidak lagi muncul pada rekod yang sudah disimpan.
+
+**v1.1.3 (1 Januari 2027).** Disimpan pada cawangan `versi-1.1.3`. Guru tanpa jadual (contohnya pemulihan) boleh ditambah di Tetapan > Guru. Tidak ditanda: tidak diagihkan automatik, tetapi boleh dipilih secara manual. Kekal apabila jadual Excel baharu dimuat naik.
 
 **v1.1.2 (1 Januari 2027).** Warna berbeza bagi setiap sebab, di skrin dan PDF. Sebab dalam PDF hanya pada lajur Sebab.
 
