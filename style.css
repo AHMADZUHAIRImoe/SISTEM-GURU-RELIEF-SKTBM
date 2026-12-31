@@ -1012,3 +1012,10 @@ dialog::backdrop {
     transition: none !important;
   }
 }
+
+/* Dua medan log masuk dalam setiap cara */
+#masukBiasa,
+#masukTerus {
+  display: grid;
+  gap: 16px;
+}

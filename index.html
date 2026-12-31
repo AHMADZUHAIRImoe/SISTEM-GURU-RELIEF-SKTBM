@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>Sistem Guru Relief, SK Taman Bukit Maluri</title>
     <link rel="icon" href="logo.png" />
@@ -22,11 +22,18 @@
         <img src="logo.png" alt="Lencana sekolah" />
         <h1>Sistem Guru Relief</h1>
         <p class="nota">SK Taman Bukit Maluri. Untuk pentadbir relief sahaja.</p>
-        <label>Pautan pengaktifan atau pautan pelayan<input id="masukUrl" type="url" autocomplete="off" required /></label>
-        <label>Kod akses<input id="masukKod" type="password" autocomplete="off" /><small>Tidak perlu jika anda menggunakan pautan pengaktifan.</small></label>
+        <div id="masukBiasa">
+          <label>ID pengguna<input id="masukId" autocomplete="username" autocapitalize="none" spellcheck="false" /></label>
+          <label>Kata laluan<input id="masukLaluan" type="password" autocomplete="current-password" /></label>
+        </div>
+        <div id="masukTerus" hidden>
+          <label>Pautan pelayan (/exec)<input id="masukUrl" type="url" autocomplete="off" /></label>
+          <label>Kod akses<input id="masukKod" type="password" autocomplete="off" /></label>
+        </div>
         <p id="masukRalat" class="merah" role="alert"></p>
-        <button id="masukButang" class="utama" type="submit">Aktifkan peranti</button>
-        <p class="nota">Peranti ini kekal aktif sehingga anda log keluar.</p>
+        <button id="masukButang" class="utama" type="submit">Log masuk</button>
+        <p class="nota">Peranti ini kekal aktif selama 90 hari atau sehingga anda log keluar.</p>
+        <button id="masukTukar" class="teks" type="button">Guna kod akses</button>
       </form>
     </div>
 
@@ -223,7 +230,7 @@
             </div>
             <div class="kertas">
               <p>Nama peranti ini dalam log: <b id="awanPeranti"></b></p>
-              <p class="nota">Pautan pengaktifan membuka akses penuh kepada data. Hantar secara peribadi kepada pentadbir relief sahaja.</p>
+              <p id="awanSalinNota" class="nota">Pautan pengaktifan membuka akses penuh kepada data. Hantar secara peribadi kepada pentadbir relief sahaja.</p>
               <div class="aksi">
                 <button id="awanSalin" type="button">Salin pautan pengaktifan</button
                 ><a id="awanSheet" class="btn" target="_blank" rel="noopener" hidden>Buka Google Sheet</a
@@ -328,7 +335,7 @@
                 </li>
                 <li>Peranti lain menerima perubahan dalam kira-kira 30 saat. Sistem juga menyemak data pusat setiap kali Jana relief ditekan.</li>
                 <li>Jika dua peranti mengubah tarikh yang sama, sistem bertanya versi mana yang hendak digunakan.</li>
-                <li>Peranti baharu: Tetapan, Salin pautan pengaktifan, kemudian buka pautan itu pada peranti tersebut.</li>
+                <li>Peranti baharu: buka laman ini, kemudian log masuk dengan ID dan kata laluan.</li>
                 <li>Komputer yang dikongsi: tekan Log keluar daripada peranti ini selepas selesai.</li>
                 <li>Google Sheet adalah untuk dipantau. Buat pembetulan dalam sistem, bukan pada sheet.</li>
               </ul>
@@ -336,10 +343,10 @@
             <details>
               <summary>Penyelenggaraan dan serah tugas</summary>
               <ul>
-                <li>Bertukar penyelia: aktifkan peranti penyelia baharu dan kongsi Google Sheet dengannya. Kemudian log keluar daripada peranti lama.</li>
+                <li>Bertukar penyelia: tukar kata laluan di Cloudflare, kongsi Google Sheet dengan penyelia baharu, dan serahkan akses Cloudflare serta GitHub.</li>
                 <li>
-                  Kod akses terdedah atau peranti hilang: tukar KUNCI dalam Apps Script, kemudian Deploy, Manage deployments, Edit, New version. Semua peranti
-                  perlu diaktifkan semula dengan kod baharu.
+                  Kata laluan terdedah atau peranti hilang: tukar LOGIN_KATALALUAN di Cloudflare (Workers &amp; Pages, guru-relief-sktbm, Settings, Variables and
+                  Secrets), kemudian terbitkan semula. Semua peranti perlu log masuk semula.
                 </li>
                 <li>Pemilik Google Sheet mesti akaun sekolah yang aktif, kerana pelayan berjalan menggunakan akaun itu.</li>
                 <li>Jadual berubah: muat naik Excel baharu dalam format yang sama. Kod guru mesti kekal supaya rekod lama sepadan.</li>

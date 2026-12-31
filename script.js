@@ -1088,6 +1088,7 @@ async function panggil(o, url = S.awan.url) {
     } catch (e) {
       throw new Error('Pelayan tidak membalas dengan betul. Semak tetapan Who has access: Anyone.');
     }
+    if (j.sesi === false) paparMasuk(j.ralat, true);
     if (!j.ok) throw new Error(j.ralat);
     return j;
   } finally {
@@ -1269,8 +1270,9 @@ function paparAwan(s) {
 $('#awan').onclick = () => segerak();
 
 /* ===== LOG MASUK PERANTI =====
-   Laman ini tidak mengandungi data atau kunci. Setiap peranti diaktifkan sekali dengan pautan pengaktifan,
-   atau dengan pautan pelayan dan kod akses. Bahagian selepas # dalam pautan tidak dihantar kepada hos laman. */
+   Laman ini tidak mengandungi data, kata laluan atau kunci. Cara biasa: ID dan kata laluan disemak oleh /api,
+   dan sesi disimpan dalam kuki HttpOnly. Cara sandaran: pautan pengaktifan, atau pautan pelayan dan kod akses. Bahagian selepas # dalam pautan tidak dihantar kepada hos laman. */
+const API = '/api'; // functions/api.js: menyemak ID dan kata laluan di Cloudflare
 const PELAYAN = /^https:\/\/script\.google\.com\/(a\/)?macros\/.+\/exec$/;
 const kodPautan = (o) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 function bacaPautan(s) {
@@ -1284,23 +1286,36 @@ function bacaPautan(s) {
   }
 }
 const pautanAktif = () => location.href.split('#')[0] + '#aktif=' + kodPautan({ u: S.awan.url, k: S.awan.kunci });
-function paparMasuk(m) {
-  document.body.classList.toggle('terkunci', !S.awan.kunci);
+/* `tamat`: sesi habis. Data dalam peranti dikekalkan sementara menunggu log masuk semula. */
+function paparMasuk(m, tamat) {
+  document.body.classList.toggle('terkunci', !S.awan.kunci || !!tamat);
+  $('#awanSalin').hidden = $('#awanSalinNota').hidden = S.awan.url === API;
   $('#masukRalat').textContent = m || '';
 }
-async function aktifkan(u, k) {
-  const b = $('#masukButang');
+async function aktifkan(u, k, log) {
+  const b = $('#masukButang'),
+    sambung = u === API && S.awan.url === API;
   b.disabled = true;
   b.textContent = 'Menyemak';
   $('#masukRalat').textContent = '';
   const lama = S;
-  S = lengkap(baru());
-  S.awan = awanKosong(u, k, namaPeranti());
   try {
+    if (log) await panggil({ tindakan: 'masuk', ...log }, API);
+    if (sambung) {
+      paparMasuk();
+      $('#masukLaluan').value = '';
+      segerak();
+      b.disabled = false;
+      b.textContent = 'Log masuk';
+      return;
+    }
+    S = lengkap(baru());
+    S.awan = awanKosong(u, k, namaPeranti());
     await panggil({ tindakan: 'baca', sejak: 1e15 });
     simpan();
     await segerak();
     if (awanRalat) throw new Error(awanRalat);
+    $('#masukLaluan').value = $('#masukKod').value = '';
     paparMasuk();
     paparSekolah();
     muatTarikh(hariIni());
@@ -1312,15 +1327,22 @@ async function aktifkan(u, k) {
     else localStorage.removeItem(KUNCI);
     paparMasuk(
       e instanceof TypeError || e.name === 'AbortError'
-        ? 'Pelayan tidak dapat dicapai. Semak pautan dan sambungan internet.'
+        ? 'Pelayan tidak dapat dicapai. Semak sambungan internet.'
         : e.message,
+      sambung,
     );
   }
   b.disabled = false;
-  b.textContent = 'Aktifkan peranti';
+  b.textContent = 'Log masuk';
 }
 $('#masukBorang').onsubmit = (e) => {
   e.preventDefault();
+  if ($('#masukTerus').hidden) {
+    const id = $('#masukId').value.trim(),
+      laluan = $('#masukLaluan').value;
+    if (!id || !laluan) return paparMasuk('Isi ID dan kata laluan.', true);
+    return aktifkan(API, 'sesi', { id, laluan });
+  }
   const u = $('#masukUrl').value.trim(),
     k = $('#masukKod').value.trim(),
     o = bacaPautan(u);
@@ -1328,6 +1350,13 @@ $('#masukBorang').onsubmit = (e) => {
   if (!PELAYAN.test(u)) return paparMasuk('Pautan mesti pautan pengaktifan, atau pautan pelayan yang berakhir dengan /exec.');
   if (!k) return paparMasuk('Isi kod akses.');
   aktifkan(u, k);
+};
+$('#masukTukar').onclick = () => {
+  const t = $('#masukTerus').hidden;
+  $('#masukTerus').hidden = !t;
+  $('#masukBiasa').hidden = t;
+  $('#masukTukar').textContent = t ? 'Guna ID dan kata laluan' : 'Guna kod akses';
+  $('#masukRalat').textContent = '';
 };
 $('#awanSalin').onclick = async () => {
   await salin(pautanAktif());
@@ -1342,6 +1371,7 @@ $('#awanKeluar').onclick = () => {
     )
   )
     return;
+  if (S.awan.url === API) panggil({ tindakan: 'keluar' }).catch(() => {});
   localStorage.removeItem(KUNCI);
   S = lengkap(baru());
   P = { tarikh: hariIni(), absen: [], T: null, tetap: {}, disimpan: false, pecah: false };

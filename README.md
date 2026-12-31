@@ -9,6 +9,7 @@ Sistem agihan guru relief SK Taman Bukit Maluri. Laman statik (HTML, CSS, JavaSc
 | `index.html` | Struktur halaman dan panduan pengguna |
 | `style.css` | Warna, susun atur dan paparan telefon |
 | `script.js` | Enjin agihan, aplikasi, segerak data, log masuk, slip dan laporan |
+| `functions/api.js` | Log masuk ID dan kata laluan, dan laluan ke Google Sheet (Cloudflare Pages Functions) |
 | `logo.png` | Lencana sekolah (paparan dan PDF) |
 | `pelayan/Kod.gs` | Salinan kod Apps Script tanpa kunci sebenar. Bukan sebahagian daripada laman. |
 
@@ -31,14 +32,26 @@ Laman dihoskan di Cloudflare Pages (projek `guru-relief-sktbm`) dan bersambung d
 
 Tetapan jika perlu disambung semula: Framework None, Build command kosong, Output directory `/`, cabang `main`.
 
-## Aktifkan peranti
+## Log masuk
 
-- **Peranti pertama:** masukkan pautan pelayan (`/exec`) dan kod akses (nilai `KUNCI` dalam Apps Script).
-- **Peranti seterusnya:** Tetapan > Salin pautan pengaktifan, kemudian buka pautan itu pada peranti baharu.
+Pengguna log masuk dengan ID dan kata laluan. Nilai sebenar disimpan di Cloudflare sahaja: Workers & Pages > `guru-relief-sktbm` > Settings > Variables and Secrets (Production).
+
+| Nama | Nilai |
+|---|---|
+| `LOGIN_ID` | ID pengguna |
+| `LOGIN_KATALALUAN` | Kata laluan, sekurang-kurangnya 10 aksara |
+| `RELIEF_URL` | Pautan Apps Script yang berakhir dengan `/exec` |
+| `RELIEF_KUNCI` | Nilai `KUNCI` dalam Apps Script |
+
+Pilih jenis **Secret**. Perubahan berkuat kuasa selepas laman diterbitkan semula (Deployments > Retry deployment). Ikatan KV `CUBAAN` mengira cubaan gagal: 10 kali gagal, sekatan 15 minit.
+
+**Bertukar penyelia, kata laluan terdedah atau peranti hilang:** tukar `LOGIN_KATALALUAN`, kemudian terbitkan semula. Semua peranti yang log masuk dengan ID perlu log masuk semula.
+
+Cara sandaran: "Guna kod akses" di halaman log masuk, dengan pautan `/exec` dan `KUNCI`.
 
 ## Kemas kini
 
 - **Jadual waktu berubah:** muat naik Excel di Tetapan. Tiada perubahan kod.
 - **Kod laman berubah:** ganti fail di GitHub, kemudian tekan Ctrl+F5 pada peranti.
-- **Kod akses terdedah:** tukar `KUNCI` dalam Apps Script, kemudian Deploy > Manage deployments > Edit > New version. Aktifkan semula semua peranti.
+- **Kod akses terdedah:** tukar `KUNCI` dalam Apps Script, kemudian Deploy > Manage deployments > Edit > New version. Tukar juga `RELIEF_KUNCI` di Cloudflare dan terbitkan semula.
 - **Pustaka PDF dan Excel** dimuatkan dari jsDelivr atau unpkg dengan semakan sha384. Jika versi ditukar, cap sha384 dalam `script.js` mesti ditukar juga.
