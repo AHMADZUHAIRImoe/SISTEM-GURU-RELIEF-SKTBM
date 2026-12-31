@@ -389,7 +389,7 @@ function papar() {
     .map((a, i) => {
       const L = sesiGuru(a.kod);
       return `<li><div class="atas"><b>${esc(nama(a.kod))}</b><button type="button" class="teks" data-buang="${i}" aria-label="Buang ${esc(nama(a.kod))}">Buang</button></div>
-    <div class="butir"><label>Sebab<select data-sebab="${i}">${[...new Set([...SEBAB, a.sebab])].map((x) => `<option ${x === a.sebab ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label><label>Hingga<input type="date" data-hingga="${i}" min="${P.tarikh}" value="${(cutiAktif(P.tarikh).find((c) => c.kod === a.kod) || { tamat: P.tarikh }).tamat}"></label></div>
+    <div class="butir"><label>Sebab<select data-sebab="${i}">${[...new Set([...SEBAB, namaSebab(a.sebab)])].map((x) => `<option ${x === namaSebab(a.sebab) ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label><label>Hingga<input type="date" data-hingga="${i}" min="${P.tarikh}" value="${(cutiAktif(P.tarikh).find((c) => c.kod === a.kod) || { tamat: P.tarikh }).tamat}"></label></div>
     ${L.length ? `<div class="cipan" role="group" aria-label="Kelas yang ditinggalkan">${L.map((s) => `<button type="button" class="cip" data-cip="${i}" data-m="${s.mula}" aria-pressed="${!a.sesi || a.sesi.includes(s.mula)}"><b>${lbl(s)}</b><span>${esc(s.kelas)} ${esc(s.subj)}</span></button>`).join('')}</div>` : '<p class="nota">Tiada kelas pada hari ini.</p>'}</li>`;
     })
     .join('');
@@ -399,7 +399,29 @@ function papar() {
   paparSekat();
   paparHasil();
 }
-const SEBAB = ['MC', 'CRK', 'Berkursus', 'Mesyuarat', 'Tugas rasmi', 'Lain-lain'];
+/* Senarai sebab: [nama, warna label]. Tambah atau ubah di sini sahaja. */
+const SEBAB_WARNA = [
+  ['MESYUARAT/TAKLIMAT', 'sbBiru'],
+  ['BENGKEL/KURSUS', 'sbBiru'],
+  ['AKTIVITI SEKOLAH', 'sbBiru'],
+  ['TUGAS RASMI (LUAR)', 'sbBiru'],
+  ['CUTI SAKIT (MC)', 'sbKuning'],
+  ['CRK', 'sbHijau'],
+  ['TEMUJANJI HOSPITAL/TIMESLIP', 'sbKuning'],
+  ['LAIN-LAIN', 'sbKelabu'],
+];
+const SEBAB = SEBAB_WARNA.map((x) => x[0]);
+/* Nama lama dalam rekod terdahulu dipaparkan dengan nama baharu */
+const SEBAB_LAMA = {
+  MC: 'CUTI SAKIT (MC)',
+  Berkursus: 'BENGKEL/KURSUS',
+  Mesyuarat: 'MESYUARAT/TAKLIMAT',
+  'Tugas rasmi': 'TUGAS RASMI (LUAR)',
+  'Lain-lain': 'LAIN-LAIN',
+};
+const namaSebab = (s) => SEBAB_LAMA[s] || s || '';
+/* Ruang selepas garis miring supaya teks boleh dibalut dalam lajur PDF */
+const sebabPDF = (s) => s.replace(/\//g, '/ ');
 /* carian nama guru */
 let cariL = [],
   cariI = -1;
@@ -432,7 +454,7 @@ function cariPapar() {
   } else $('#cari').removeAttribute('aria-activedescendant');
 }
 function tambah(kod) {
-  P.absen.push({ kod, sebab: 'MC', sesi: null });
+  P.absen.push({ kod, sebab: 'CUTI SAKIT (MC)', sesi: null });
   ubah();
   $('#cari').value = '';
   papar();
@@ -514,7 +536,7 @@ function buatPDF(t, R) {
     L = R.tugasan,
     sb = S.tetapan.sebabPDF !== false,
     ir = sb ? 7 : 6,
-    lebar = sb ? [10, 18, 25, 36, 21, 54, 24, 58, 23] : [10, 18, 25, 38, 23, 58, 65, 32],
+    lebar = sb ? [10, 18, 25, 36, 21, 51, 30, 55, 23] : [10, 18, 25, 38, 23, 58, 65, 32],
     LH = 23,
     LW = (LH * $('#logo').naturalWidth) / $('#logo').naturalHeight;
   d.setProperties({ title: 'Jadual Guru Relief ' + tk(t) });
@@ -531,7 +553,7 @@ function buatPDF(t, R) {
   const tx = d
     .setFont('helvetica', 'normal')
     .setFontSize(9)
-    .splitTextToSize('Guru tidak hadir: ' + R.absen.map((a) => nama(a.kod) + (sb ? ` (${a.sebab})` : '')).join(', '), w - 28);
+    .splitTextToSize('Guru tidak hadir: ' + R.absen.map((a) => nama(a.kod) + (sb ? ` (${namaSebab(a.sebab)})` : '')).join(', '), w - 28);
   d.text(tx, 14, 36);
   d.autoTable({
     startY: 36 + tx.length * 4,
@@ -544,7 +566,7 @@ function buatPDF(t, R) {
       x.kelas,
       x.subj,
       nama(x.kod),
-      ...(sb ? [sebabGuru(R.absen, x.kod)] : []),
+      ...(sb ? [sebabPDF(sebabGuru(R.absen, x.kod))] : []),
       x.relief ? nama(x.relief) : x.status === 'BELUM' ? 'BELUM DIAGIHKAN' : x.nota,
       '',
     ]),
@@ -566,6 +588,7 @@ function buatPDF(t, R) {
           cellWidth: w,
           halign: [0, 1, 2, 4].includes(i) || (sb && i === 6) ? 'center' : 'left',
           fontStyle: i === ir ? 'bold' : 'normal',
+          ...(sb && i === 6 ? { fontSize: 8 } : {}),
         },
       ]),
     ),
@@ -598,10 +621,8 @@ function buatPDF(t, R) {
   }
   return d;
 }
-/* Warna label sebab: kuning cuti sakit, biru tugas luar, hijau cuti, kelabu lain-lain */
-const warnaSebab = (s) =>
-  ({ MC: 'sbKuning', CRK: 'sbHijau', Berkursus: 'sbBiru', Mesyuarat: 'sbBiru', 'Tugas rasmi': 'sbBiru' })[s] || 'sbKelabu';
-const sebabGuru = (L, k) => (L.find((a) => a.kod === k) || {}).sebab || '';
+const warnaSebab = (s) => (SEBAB_WARNA.find((x) => x[0] === s) || [])[1] || 'sbKelabu';
+const sebabGuru = (L, k) => namaSebab((L.find((a) => a.kod === k) || {}).sebab);
 const failPDF = (t) => `JADUAL_RELIEF_${t}.pdf`;
 function teks() {
   const L = P.T.filter((t) => t.status !== 'TIDAK');
@@ -1118,7 +1139,7 @@ function paparanSheet(k) {
       h,
       a.kod,
       nama(a.kod),
-      a.sebab,
+      namaSebab(a.sebab),
       a.sesi
         ? a.sesi
             .map((m) => {
@@ -1482,10 +1503,11 @@ function dataLaporan(b) {
     if (t.startsWith(b)) {
       hari++;
       r.absen.forEach((a) => {
-        const x = g(a.kod);
-        x.sebab[a.sebab] = (x.sebab[a.sebab] || 0) + 1;
+        const x = g(a.kod),
+          s = namaSebab(a.sebab);
+        x.sebab[s] = (x.sebab[s] || 0) + 1;
         x.hari++;
-        sb.add(a.sebab);
+        sb.add(s);
       });
       r.tugasan.forEach((x) => {
         if (x.relief) {
@@ -1521,7 +1543,7 @@ function paparLaporan() {
     : 'Belum ada rekod untuk bulan ini.';
   $('#laporanPDF').disabled = $('#laporanExcel').disabled = !D.hari;
   $('#laporanJadual').innerHTML = D.hari
-    ? `<thead><tr>${D.kepala.map((x, i) => `<th class="${i ? 'no' : ''}">${esc(x)}</th>`).join('')}</tr></thead><tbody>${D.baris.map((b) => `<tr>${b.map((x, i) => `<td class="${i ? 'no' : ''}" data-l="${esc(D.kepala[i])}">${i && !x ? '<span class="sifar">0</span>' : esc(x)}</td>`).join('')}</tr>`).join('')}</tbody>`
+    ? `<thead><tr>${D.kepala.map((x, i) => `<th class="${i ? 'no' : ''}">${esc(x).replace(/\//g, '/<wbr>')}</th>`).join('')}</tr></thead><tbody>${D.baris.map((b) => `<tr>${b.map((x, i) => `<td class="${i ? 'no' : ''}" data-l="${esc(D.kepala[i])}">${i && !x ? '<span class="sifar">0</span>' : esc(x)}</td>`).join('')}</tr>`).join('')}</tbody>`
     : '';
 }
 $('#bulan').onchange = paparLaporan;
@@ -1550,7 +1572,7 @@ $('#laporanPDF').onclick = async () => {
   d.autoTable({
     startY: 40,
     margin: { left: 14, right: 14, bottom: 14 },
-    head: [D.kepala],
+    head: [D.kepala.map(sebabPDF)],
     body: D.baris,
     styles: {
       font: 'helvetica',
@@ -1562,8 +1584,8 @@ $('#laporanPDF').onclick = async () => {
       halign: 'center',
       valign: 'middle',
     },
-    headStyles: { fillColor: [38, 42, 140], textColor: 255 },
-    columnStyles: { 0: { halign: 'left', cellWidth: 82 } },
+    headStyles: { fillColor: [38, 42, 140], textColor: 255, fontSize: 7, cellPadding: 1 },
+    columnStyles: { 0: { halign: 'left', cellWidth: 70 } },
   });
   const n = d.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
