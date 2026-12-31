@@ -465,8 +465,14 @@ function paparHasil() {
   $('#status').className = 'lencana ' + (P.disimpan ? 'hijau' : 'kuning');
   $('#ringkas').innerHTML = !perlu.length
     ? 'Tiada relief diperlukan.'
-    : `${perlu.length} tugasan, ${orang} guru relief. ` +
-      (belum ? `<b class="merah">${belum} belum diagihkan.</b>` : '<b class="ok">Semua sudah diagihkan.</b>');
+    : `${orang} guru relief bertugas.`;
+  $('#kad').innerHTML = [
+    ['kadKuning', P.absen.length, 'Guru tidak hadir'],
+    ['kadBiru', perlu.length, 'Tugasan relief'],
+    belum ? ['kadAmaran', belum, 'Belum diagihkan'] : ['kadHijau', perlu.length, 'Semua diagihkan'],
+  ]
+    .map(([k, n, t]) => `<div class="${k}"><b>${n}</b><span>${t}</span></div>`)
+    .join('');
   $('#peraturan').textContent = P.pecah
     ? 'Satu masa satu guru: tiada guru mendapat dua masa berturut-turut dalam kelas yang sama.'
     : 'Seorang guru mengambil keseluruhan sesi yang berterusan.';
@@ -484,7 +490,7 @@ function paparHasil() {
             `<section class="masa"><h3>${k}<small>${esc([...new Set(L.map(([t]) => t.period))].join(', '))}</small></h3><div>${L.map(
               ([t, i]) => {
                 const pl = Enjin.pilihan(T, t, H, P.pecah);
-                return `<div class="tugas ${t.status}"><div class="kelas"><b>${esc(t.kelas)}</b><span>${esc(t.subj)}</span></div><div class="asal"><span>${esc(nama(t.kod))}</span><span class="sb">${esc(sebabGuru(P.absen, t.kod))}</span></div><div class="relief"><select data-i="${i}" aria-label="Guru relief ${k} ${esc(t.kelas)}">${t.status === 'BELUM' ? `<option value="" selected>Belum diagihkan${pl.length ? '' : ' (tiada guru kosong)'}</option>` : ''}<option value="X" ${t.status === 'TIDAK' ? 'selected' : ''}>${esc(t.status === 'TIDAK' ? t.nota : 'Tidak perlu relief')}</option>${pl.map((p) => `<option value="${esc(p.kod)}" ${p.kod === t.relief ? 'selected' : ''}>${esc(nama(p.kod))} (${p.beban})</option>`).join('')}</select>${t.manual ? '<small>Dipilih secara manual</small>' : ''}</div></div>`;
+                return `<div class="tugas ${t.status}"><div class="kelas"><b>${esc(t.kelas)}</b><span>${esc(t.subj)}</span></div><div class="asal"><span>${esc(nama(t.kod))}</span><span class="sb ${warnaSebab(sebabGuru(P.absen, t.kod))}">${esc(sebabGuru(P.absen, t.kod))}</span></div><div class="relief"><select data-i="${i}" aria-label="Guru relief ${k} ${esc(t.kelas)}">${t.status === 'BELUM' ? `<option value="" selected>Belum diagihkan${pl.length ? '' : ' (tiada guru kosong)'}</option>` : ''}<option value="X" ${t.status === 'TIDAK' ? 'selected' : ''}>${esc(t.status === 'TIDAK' ? t.nota : 'Tidak perlu relief')}</option>${pl.map((p) => `<option value="${esc(p.kod)}" ${p.kod === t.relief ? 'selected' : ''}>${esc(nama(p.kod))} (${p.beban})</option>`).join('')}</select>${t.manual ? '<small>Dipilih secara manual</small>' : ''}</div></div>`;
               },
             ).join('')}</div></section>`,
         )
@@ -592,6 +598,9 @@ function buatPDF(t, R) {
   }
   return d;
 }
+/* Warna label sebab: kuning cuti sakit, biru tugas luar, hijau cuti, kelabu lain-lain */
+const warnaSebab = (s) =>
+  ({ MC: 'sbKuning', CRK: 'sbHijau', Berkursus: 'sbBiru', Mesyuarat: 'sbBiru', 'Tugas rasmi': 'sbBiru' })[s] || 'sbKelabu';
 const sebabGuru = (L, k) => (L.find((a) => a.kod === k) || {}).sebab || '';
 const failPDF = (t) => `JADUAL_RELIEF_${t}.pdf`;
 function teks() {
@@ -648,10 +657,14 @@ function paparRekod() {
       .filter((g) => g.aktif || o[g.kod])
       .map((g) => ({ nama: g.nama, terima: g.terima, ...(o[g.kod] || { n: 0, w: 0 }) }))
       .sort((a, b) => b.w - a.w || a.nama.localeCompare(b.nama)),
-    mx = Math.max(1, ...L.map((x) => x.w));
+    mx = Math.max(1, ...L.map((x) => x.w)),
+    layak = L.filter((x) => x.terima),
+    purata = layak.reduce((n, x) => n + x.w, 0) / (layak.length || 1),
+    aras = (w) => (w > purata + 3 ? 'tinggi' : w > purata + 1 ? 'sederhana' : 'rendah');
+  $('#bebanNota').textContent = `Purata ${purata.toFixed(1)} waktu. Kuning: melebihi purata lebih daripada 1 waktu. Merah: lebih daripada 3 waktu.`;
   $('#statistik').innerHTML = L.map(
     (x) =>
-      `<tr><td data-l="Guru">${esc(x.nama)}${x.terima ? '' : ' <small>(dikecualikan)</small>'}</td><td data-l="Tugasan">${x.n}</td><td data-l="Waktu"><div class="bar"><i style="width:${(x.w / mx) * 100}%"></i><b>${Math.round(x.w * 100) / 100}</b></div></td></tr>`,
+      `<tr><td data-l="Guru">${esc(x.nama)}${x.terima ? '' : ' <small>(dikecualikan)</small>'}</td><td data-l="Tugasan">${x.n}</td><td data-l="Waktu"><div class="bar ${aras(x.w)}"><i style="width:${(x.w / mx) * 100}%"></i><b>${Math.round(x.w * 100) / 100}</b></div></td></tr>`,
   ).join('');
 }
 function paparTetapan() {

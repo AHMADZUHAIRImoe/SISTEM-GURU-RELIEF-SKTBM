@@ -9,6 +9,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
+    <meta name="theme-color" content="#2b2fbf" />
     <title>Sistem Guru Relief, SK Taman Bukit Maluri</title>
     <link rel="icon" href="logo.png" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -65,7 +66,7 @@
         <div id="amaranSimpan" class="amaran" hidden>Pelayar ini tidak membenarkan simpanan. Elakkan mod Incognito supaya data tidak hilang.</div>
 
         <section id="utama">
-          <div class="barTarikh">
+          <div class="barTarikh jalur">
             <button id="semalam" type="button" class="ikon" aria-label="Hari sekolah sebelumnya">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
             </button>
@@ -132,6 +133,7 @@
                     ><button id="pdf" class="utama" type="button">Simpan dan muat turun PDF</button>
                   </div>
                 </div>
+                <div id="kad"></div>
                 <div id="jadual"></div>
                 <div class="kaki nota">
                   <p><span id="peraturan"></span> Nombor dalam kurungan ialah waktu relief terkumpul guru itu.</p>
@@ -143,7 +145,7 @@
         </section>
 
         <section id="rekod" hidden>
-          <h2 class="tajukLaman">Rekod</h2>
+          <div class="jalur"><h2 class="tajukLaman">Rekod</h2></div>
           <div class="dua">
             <div class="kertas">
               <h3>Jadual yang disimpan</h3>
@@ -171,12 +173,13 @@
                 </thead>
                 <tbody id="statistik"></tbody>
               </table>
+              <p id="bebanNota" class="nota"></p>
             </div>
           </div>
         </section>
 
         <section id="laporan" hidden>
-          <div class="kepala">
+          <div class="kepala jalur">
             <div>
               <h2 class="tajukLaman">Laporan bulanan</h2>
               <p id="laporanRingkas" class="nota"></p>
@@ -193,7 +196,7 @@
         </section>
 
         <section id="tetapan" hidden>
-          <h2 class="tajukLaman">Tetapan</h2>
+          <div class="jalur"><h2 class="tajukLaman">Tetapan</h2></div>
           <div class="set">
             <div>
               <h3>Peraturan agihan</h3>
@@ -285,7 +288,7 @@
         </section>
 
         <section id="panduan" hidden>
-          <h2 class="tajukLaman">Panduan</h2>
+          <div class="jalur"><h2 class="tajukLaman">Panduan</h2></div>
           <div class="kertas">
             <details open>
               <summary>Kegunaan harian</summary>

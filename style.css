@@ -13,6 +13,8 @@
   --garis: #d9dcea;
   --garis-input: #a4a8c4;
   --kelabu: #575c7c;
+  --hijau-muda: #dcf3e2;
+  --hijau-gelap: #0d5a28;
   --tajuk: 'Lexend', system-ui, sans-serif;
   --badan: 'Source Sans 3', system-ui, sans-serif;
   --sisi: 208px;
@@ -212,6 +214,7 @@ body:not(.terkunci) #masukLog {
   display: grid;
   place-items: center;
   padding: 20px;
+  background: var(--dakwat);
 }
 #masukBorang {
   width: min(430px, 100%);
@@ -336,8 +339,7 @@ nav button[aria-current='true'] {
   background: var(--merah);
 }
 main {
-  padding: 26px 26px 64px;
-  max-width: 1360px;
+  padding: 0 26px 64px;
   width: 100%;
 }
 
@@ -533,7 +535,8 @@ summary:hover {
 
 /* Jadual relief: lajur masa di kiri, seperti jadual waktu sekolah */
 #kosong {
-  border: 2px dashed #c3c7de;
+  border: 2px dashed #a9aee6;
+  background: var(--biru-muda);
   border-radius: 10px;
   padding: 84px 32px;
   text-align: center;
@@ -590,8 +593,8 @@ summary:hover {
 }
 .kepalaJadual {
   font: 500 14px var(--tajuk);
-  color: var(--kelabu);
-  border-bottom: 1px solid var(--garis);
+  color: #fff;
+  background: var(--dakwat);
 }
 .kepalaJadual > span {
   padding: 11px 14px;
@@ -611,18 +614,17 @@ summary:hover {
   border: 0;
 }
 .masa h3 {
-  background: var(--dakwat);
-  color: #fff;
+  background: var(--biru-muda);
   font-size: 15px;
   white-space: nowrap;
   padding: 15px 14px;
-  box-shadow: 0 1px 0 #434881;
+  box-shadow: 0 1px 0 #cfd2f3;
 }
 .masa h3 small {
   display: block;
   font-weight: 400;
   font-size: 13.5px;
-  color: #c9cbea;
+  color: #474c70;
   margin-top: 2px;
 }
 .tugas {
@@ -647,8 +649,6 @@ summary:hover {
   margin-top: 4px;
   padding: 1px 8px;
   border-radius: 4px;
-  background: var(--kuning-muda);
-  color: #5c4a00;
   font-size: 13.5px;
   font-weight: 600;
 }
@@ -694,6 +694,121 @@ summary:hover {
   max-width: 66ch;
 }
 
+/* Jalur biru di atas setiap halaman */
+section > :not(.jalur) {
+  max-width: 1308px;
+}
+.jalur {
+  margin: 0 -26px 24px;
+  padding: 20px 26px;
+  min-height: 96px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  background: var(--biru);
+  color: #fff;
+  border-bottom: 4px solid var(--kuning);
+}
+.jalur .tajukLaman {
+  margin: 0;
+}
+.jalur p,
+.jalur .pilihTarikh {
+  color: #e3e5ff;
+}
+.jalur #cuti {
+  background: var(--kuning);
+  color: var(--dakwat);
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 6px;
+}
+.jalur button,
+.jalur select,
+.jalur input {
+  border-color: transparent;
+}
+.jalur #bulan,
+.jalur #tarikh {
+  color: var(--dakwat);
+}
+.jalur + .set {
+  border-top: 0;
+  padding-top: 0;
+}
+.jalur button.utama,
+#jana {
+  background: var(--kuning);
+  border-color: var(--kuning);
+  color: var(--dakwat);
+}
+.jalur button.utama:hover,
+#jana:hover {
+  background: #f2c800;
+}
+.jalur button:disabled,
+#jana:disabled {
+  background: #e4e6f0;
+  border-color: #e4e6f0;
+  color: #5b6082;
+}
+#jana:focus-visible {
+  outline-color: var(--biru);
+}
+
+/* Kad ringkasan */
+#kad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+#kad > div {
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+#kad b {
+  display: block;
+  font: 600 30px/1.1 var(--tajuk);
+}
+#kad span {
+  font-size: 15.5px;
+}
+.kadKuning {
+  background: #fff2a8;
+  color: #5c4a00;
+}
+.kadBiru {
+  background: #dfe2fb;
+  color: #1f2390;
+}
+.kadHijau {
+  background: var(--hijau-muda);
+  color: var(--hijau-gelap);
+}
+.kadAmaran {
+  background: var(--merah);
+  color: #fff;
+}
+
+/* Label sebab */
+.sbKuning {
+  background: var(--kuning-muda);
+  color: #5c4a00;
+}
+.sbBiru {
+  background: #dfe2fb;
+  color: #1f2390;
+}
+.sbHijau {
+  background: var(--hijau-muda);
+  color: var(--hijau-gelap);
+}
+.sbKelabu {
+  background: #e4e6f0;
+  color: #474c70;
+}
+
 /* Rekod, laporan, tetapan, panduan */
 .dua {
   display: grid;
@@ -712,9 +827,10 @@ table {
 th {
   text-align: left;
   font: 500 14px var(--tajuk);
-  color: var(--kelabu);
-  padding: 8px;
-  border-bottom: 2px solid var(--dakwat);
+  color: var(--dakwat);
+  background: var(--biru-muda);
+  padding: 9px 8px;
+  border-bottom: 2px solid var(--biru);
 }
 td {
   padding: 9px 8px;
@@ -755,8 +871,14 @@ table + .nota {
 .bar i {
   position: absolute;
   inset: 0 auto 0 0;
-  background: #b9bcf0;
+  background: #a9ddb8;
   border-radius: 3px;
+}
+.bar.sederhana i {
+  background: #ffe05c;
+}
+.bar.tinggi i {
+  background: #f3a3a3;
 }
 .bar b {
   position: relative;
@@ -914,7 +1036,12 @@ dialog::backdrop {
     border-top-color: var(--kuning);
   }
   main {
-    padding: 20px 16px 110px;
+    padding: 0 16px 110px;
+  }
+  .jalur {
+    margin: 0 -16px 18px;
+    padding: 14px 16px;
+    min-height: 0;
   }
   .ruang,
   .dua,
@@ -933,6 +1060,20 @@ dialog::backdrop {
   }
 }
 @media (max-width: 600px) {
+  #kad {
+    gap: 8px;
+  }
+  #kad > div {
+    padding: 10px;
+  }
+  #kad b {
+    font-size: 24px;
+  }
+  #kad span {
+    display: block;
+    font-size: 14px;
+    line-height: 1.25;
+  }
   .kertas {
     padding: 16px;
   }

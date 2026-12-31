@@ -7,7 +7,7 @@ Sistem agihan guru relief SK Taman Bukit Maluri. Laman statik (HTML, CSS, JavaSc
 | Fail | Kegunaan |
 |---|---|
 | `index.html` | Struktur halaman dan panduan pengguna |
-| `style.css` | Warna, susun atur dan paparan telefon |
+| `style.css` | Warna (senarai di bahagian atas fail), susun atur dan paparan telefon |
 | `script.js` | Enjin agihan, aplikasi, segerak data, log masuk, slip dan laporan |
 | `functions/api.js` | Log masuk ID dan kata laluan, dan laluan ke Google Sheet (Cloudflare Pages Functions) |
 | `logo.png` | Lencana sekolah (paparan dan PDF) |
