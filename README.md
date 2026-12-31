@@ -23,13 +23,13 @@ Repositori ini umum. **Jangan** muat naik:
 
 Semua data dimuatkan daripada Google Sheet hanya selepas peranti diaktifkan.
 
-## Terbitkan dengan GitHub Pages
+## Laman dan penerbitan
 
-1. Muat naik semua fail ke cawangan `main`.
-2. Settings > Pages > Source: Deploy from a branch > `main` dan `/ (root)` > Save.
-3. Tunggu 1 hingga 2 minit, kemudian buka alamat yang dipaparkan.
+Alamat: https://guru-relief-sktbm.pages.dev
 
-Cloudflare Pages: sambungkan repositori ini, biarkan Build command kosong, Output directory `/`.
+Laman dihoskan di Cloudflare Pages (projek `guru-relief-sktbm`) dan bersambung dengan repositori ini. Setiap perubahan pada cabang `main` diterbitkan secara automatik.
+
+Tetapan jika perlu disambung semula: Framework None, Build command kosong, Output directory `/`, cabang `main`.
 
 ## Aktifkan peranti
 
