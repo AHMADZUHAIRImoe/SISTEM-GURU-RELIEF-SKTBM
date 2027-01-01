@@ -2083,7 +2083,8 @@ const dipulih = pulihDraf();
 if (!dipulih) muatTarikh(P.tarikh);
 tab('utama');
 if (dipulih) toast('Kerja yang belum disimpan dipulihkan. Tekan Simpan jika sudah betul.');
-$('#versi').textContent = 'Versi ' + VERSI;
+$('#versi').textContent = 'v' + VERSI;
+$('#tahunKini').textContent = new Date().getFullYear();
 paparAwan();
 {
   const o = bacaPautan(location.hash);

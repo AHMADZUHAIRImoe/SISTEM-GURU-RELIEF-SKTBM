@@ -1206,8 +1206,11 @@ dialog::backdrop {
   margin: 0;
   overflow-wrap: anywhere;
 }
-#versi {
-  margin-top: 18px;
+.kaki-laman {
+  padding: 4px 16px 18px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--kelabu);
 }
 
 /* Guru tanpa jadual */

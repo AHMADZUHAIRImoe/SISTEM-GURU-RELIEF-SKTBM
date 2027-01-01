@@ -1,5 +1,5 @@
 /* PENGAWAL RALAT: dimuatkan paling awal. Jika sistem gagal, tunjukkan ralat dan lokasinya, bukan halaman yang tidak bertindak balas. */
-const VERSI = '1.2';
+const VERSI = '1.2.1'; // naik sendiri selepas setiap perubahan pada main (.github/workflows/versi.yml)
 (() => {
   const papar = (mesej, lokasi) => {
     if (document.getElementById('ralatSistem')) return;

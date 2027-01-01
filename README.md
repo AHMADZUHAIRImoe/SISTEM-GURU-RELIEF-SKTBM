@@ -75,6 +75,8 @@ Buat dalam laman (Tetapan), bukan dalam Google Sheet. Peranti hanya membaca bari
 
 **v1.1 (31 Disember 2026).** Tambah Mod Jadual Anjal, dimatikan pada asalnya (Tetapan > Benarkan Mod Jadual Anjal). Urutan: relief dalam had 4 jam sehari dan 2 jam tanpa henti; beku Tahun 1 hingga 5 berperingkat; beku Tahun 6; Tahun 1 menutup 2 kelas sebagai langkah terakhir. Kebenaran GB atau PK dicatat.
 
+**v1.2.1 (2 Januari 2027).** Footer Unit ICT dan nombor versi yang naik sendiri.
+
 **v1.2 (1 Januari 2027).** Guru tanpa jadual boleh disertakan dalam jadual anjal pada tarikh tertentu. Semakan sebelum ganti jadual: guru masuk dan keluar, kod bertukar, perubahan waktu, kelas tanpa guru. Label Belum disimpan tidak lagi muncul pada rekod yang sudah disimpan.
 
 **v1.1.3 (1 Januari 2027).** Disimpan pada cawangan `versi-1.1.3`. Guru tanpa jadual (contohnya pemulihan) boleh ditambah di Tetapan > Guru. Tidak ditanda: tidak diagihkan automatik, tetapi boleh dipilih secara manual. Kekal apabila jadual Excel baharu dimuat naik.
@@ -90,3 +92,9 @@ Untuk kembali kepada kod versi ini: cawangan `versi-1.0` di GitHub (jangan ubah 
 ### Undur dari v1.1 ke v1.0
 
 Cloudflare > Workers & Pages > `guru-relief-sktbm` > Deployments > pilih terbitan `1a9ad10` > Rollback to this deployment. Kemudian kembalikan kod cawangan `main` supaya terbitan seterusnya tidak membawa v1.1 semula. Rekod tidak hilang, tetapi v1.0 tidak memahami hari anjal: jangan simpan semula tarikh itu, dan beban guru pada hari itu dikira lebih tinggi.
+
+## Versi pada footer
+
+- Tahun berubah sendiri setiap Januari.
+- Nombor versi (`VERSI` dalam `kawal.js`) naik sendiri apabila fail laman di cabang `main` berubah. Perubahan README tidak dikira.
+- Untuk versi besar, tukar `VERSI` sendiri. Semak tab **Actions** di GitHub jika versi tidak naik.

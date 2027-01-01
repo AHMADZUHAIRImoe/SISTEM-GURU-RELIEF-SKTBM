@@ -1,0 +1,35 @@
+name: Naikkan versi
+# Setiap perubahan pada main menaikkan nombor terakhir VERSI (contoh 2.3 kepada 2.4).
+# Untuk versi besar, tukar VERSI sendiri dalam fail; nombor itu akan dikekalkan.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', '.github/**', 'pelayan/**']
+permissions:
+  contents: write
+concurrency: versi
+jobs:
+  versi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Naikkan VERSI
+        env:
+          FAIL: kawal.js
+          SEBELUM: ${{ github.event.before }}
+        run: |
+          set -eu
+          ambil() { sed -nE "s/.*const VERSI = '([0-9.]+)'.*/\1/p" | head -n 1; }
+          kini=$(ambil < "$FAIL")
+          [ -n "$kini" ] || { echo "VERSI tidak dijumpai dalam $FAIL"; exit 1; }
+          lama=$({ git show "$SEBELUM:$FAIL" 2>/dev/null || true; } | ambil)
+          if [ "$kini" != "$lama" ]; then echo "Versi sudah ditukar sendiri: $kini"; exit 0; fi
+          baharu="${kini%.*}.$(( ${kini##*.} + 1 ))"
+          sed -i "s/const VERSI = '$kini'/const VERSI = '$baharu'/" "$FAIL"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Versi $baharu"
+          git pull --rebase origin main
+          git push origin HEAD:main
